@@ -1,0 +1,3155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>COMBAT! The Card Game - v2</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#111826; --panel2:#0f1622; --ink:#e6edf3; --muted:#9fb0c0;
+      --accent:#5bd6ff; --good:#5bff9a; --bad:#ff5b7a; --warn:#ffd65b;
+      --line:#223046; --chip:#1b2739;
+      --u:#5bd6ff; --b:#a884ff; --g:#69ff74; --w:#fff1b8; --r:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#070a0f,#0b0f14);color:var(--ink);font:14px/1.35 system-ui,Segoe UI,Roboto,Arial}
+    .wrap{display:grid;grid-template-columns: 1.1fr 0.9fr; gap:12px; padding:12px; height:100vh}
+    .col{display:flex;flex-direction:column;gap:12px; min-height:0}
+    .panel{background:rgba(17,24,38,0.88); border:1px solid var(--line); border-radius:14px; padding:10px; box-shadow:0 12px 40px rgba(0,0,0,.35)}
+    .row{display:flex;gap:10px; align-items:center; flex-wrap:wrap}
+    .between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .title{font-weight:800; letter-spacing:.3px}
+    .muted{color:var(--muted)}
+    .pill{background:var(--chip); border:1px solid var(--line); padding:4px 8px; border-radius:999px; font-size:12px}
+    .btn{cursor:pointer; border:1px solid var(--line); background:#142033; color:var(--ink);
+      padding:8px 10px; border-radius:10px; font-weight:650; transition:.12s transform, .12s opacity; user-select:none}
+    .btn:hover{transform:translateY(-1px)}
+    .btn:disabled{opacity:.45; cursor:not-allowed; transform:none}
+    .btn.good{border-color:rgba(91,255,154,.35)}
+    .btn.bad{border-color:rgba(255,91,122,.35)}
+    .btn.warn{border-color:rgba(255,214,91,.35)}
+    .btn.accent{border-color:rgba(91,214,255,.35)}
+    .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .zone{background:rgba(15,22,34,.9); border:1px dashed #2b3a54; border-radius:12px; padding:8px; min-height:92px}
+    .zone h4{margin:0 0 6px 0; font-size:12px; color:var(--muted); font-weight:800; letter-spacing:.4px; text-transform:uppercase}
+    .cards{display:flex; flex-wrap:wrap; gap:8px}
+    .card{
+      width:150px; background:linear-gradient(180deg,#15223a,#0f1728);
+      border:1px solid #2a3a58; border-radius:12px; padding:8px;
+      box-shadow:0 10px 22px rgba(0,0,0,.25); cursor:pointer; transition:.12s transform;
+    }
+    .card:hover{transform:translateY(-2px)}
+    .card.selected{border-color:var(--accent); box-shadow:0 0 12px rgba(91,214,255,.4)}
+    .card .name{font-weight:900; font-size:13px; margin-bottom:4px}
+    .card .meta{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px}
+    .chip{font-size:11px; padding:2px 6px; border-radius:999px; border:1px solid #2a3a58; background:#101a2c; color:var(--muted)}
+    .chip.u{border-color:rgba(91,214,255,.45); color:#bfefff}
+    .chip.b{border-color:rgba(168,132,255,.45); color:#e4d6ff}
+    .chip.g{border-color:rgba(105,255,116,.45); color:#ccffd0}
+    .chip.w{border-color:rgba(255,241,184,.45); color:#fff8da}
+    .chip.r{border-color:rgba(255,107,107,.45); color:#ffd1d1}
+    .text{color:#cfe0f0; font-size:12px; min-height:32px}
+    .stats{display:flex; align-items:center; justify-content:space-between; margin-top:8px}
+    .power{font-weight:900; padding:2px 8px; border-radius:999px; background:#0d1423; border:1px solid #2a3a58}
+    .small{font-size:12px}
+    .exhausted{opacity:.55}
+    .exhausted::after{content:" (exhausted)"; color:var(--muted); font-weight:650; font-size:11px}
+    .summoning-sick{border-color:rgba(255,214,91,.4) !important; opacity:.75}
+    .summoning-sick::after{content:" (summoning sick)"; color:var(--warn); font-weight:650; font-size:11px}
+    .attacking{border-color:var(--bad) !important; box-shadow:0 0 10px rgba(255,91,122,.4)}
+    .blocking{border-color:var(--good) !important; box-shadow:0 0 10px rgba(91,255,154,.4)}
+    .log{height:100%; overflow:auto; padding:10px; background:rgba(10,14,20,.6); border:1px solid var(--line); border-radius:12px}
+    .log p{margin:0 0 8px 0}
+    .log .sys{color:var(--muted)}
+    .log .good{color:var(--good)}
+    .log .bad{color:var(--bad)}
+    .log .warn{color:var(--warn)}
+    .log .muted{color:var(--muted); font-style:italic}
+    .divider{height:1px;background:var(--line);margin:8px 0}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas; font-size:12px;
+      border:1px solid var(--line); background:#0c1322; padding:2px 6px; border-radius:6px; color:var(--muted)}
+    .modal{
+      position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+      background:rgba(0,0,0,.55); padding:16px; z-index:50;
+    }
+    .modal.show{display:flex}
+    .modal .box{width:min(720px, 96vw); max-height:90vh; overflow-y:auto; background:rgba(17,24,38,.96); border:1px solid var(--line); border-radius:16px; padding:12px; box-shadow:0 22px 80px rgba(0,0,0,.55)}
+    .modal h3{margin:0 0 8px 0}
+    .modal .choices{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+    .hint{color:var(--muted); font-size:12px}
+    .supply-pool{font-weight:700; padding:4px 10px; background:#0d1423; border:1px solid var(--line); border-radius:8px; margin-left:8px}
+    .card-type-icon{position:absolute; top:6px; right:6px; width:18px; height:18px; opacity:0.9; color:var(--muted); background:rgba(13,20,35,0.75); border-radius:4px; padding:2px}
+    .card-type-icon svg{width:100%; height:100%; display:block}
+    .card{position:relative}
+    .card .card-type-icon.icon-u{color:#5bd6ff}
+    .card .card-type-icon.icon-b{color:#a884ff}
+    .card .card-type-icon.icon-g{color:#69ff74}
+    .card .card-type-icon.icon-w{color:#fff1b8}
+    .card .card-type-icon.icon-r{color:#ff6b6b}
+
+    /* Thematic Icons - Keywords and Unit Themes */
+    .card-icons{position:absolute; bottom:4px; left:4px; display:flex; flex-wrap:wrap; gap:3px; max-width:90px}
+    .card-icon{width:16px; height:16px; opacity:0.85; background:rgba(13,20,35,0.8); border-radius:3px; padding:2px; display:flex; align-items:center; justify-content:center}
+    .card-icon svg{width:100%; height:100%; display:block}
+    .card-icon.kw-airborne{color:#87ceeb}
+    .card-icon.kw-antiair{color:#ff6b6b}
+    .card-icon.kw-armor{color:#9fb0c0}
+    .card-icon.kw-barrage{color:#ffa500}
+    .card-icon.kw-burn{color:#ff4500}
+    .card-icon.kw-ambush{color:#8b4513}
+    .card-icon.kw-logistics{color:#69ff74}
+    .card-icon.kw-camouflage{color:#556b2f}
+    .card-icon.kw-suppress{color:#a884ff}
+    .card-icon.kw-entrench{color:#c4a35a}
+    .card-icon.theme-sub{color:#4169e1}
+    .card-icon.theme-ship{color:#5bd6ff}
+    .card-icon.theme-infantry{color:#8b7355}
+    .card-icon.theme-tank{color:#708090}
+    .card-icon.theme-aircraft{color:#87ceeb}
+    .card-icon.theme-medic{color:#ff6b6b}
+    .card-icon.theme-engineer{color:#ffd700}
+    .card-icon.theme-sniper{color:#dc143c}
+    .card-icon.theme-artillery{color:#cd853f}
+    .card-icon.theme-bomber{color:#b22222}
+
+    /* Card Detail Panel */
+    .card-detail-panel{
+      background:rgba(15,22,34,0.95); border:1px solid var(--line); border-radius:12px;
+      padding:14px; margin-top:10px; min-height:120px;
+    }
+    .card-detail-panel h3{margin:0 0 10px 0; font-size:16px; color:var(--accent); font-weight:800}
+    .card-detail-panel .detail-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+    .card-detail-panel .detail-label{color:var(--muted); font-size:12px; font-weight:700; min-width:60px}
+    .card-detail-panel .detail-value{color:var(--ink); font-size:13px}
+    .card-detail-panel .keyword-list{margin-top:8px}
+    .card-detail-panel .keyword-item{background:rgba(91,214,255,0.1); border:1px solid rgba(91,214,255,0.25);
+      border-radius:8px; padding:6px 10px; margin-bottom:6px}
+    .card-detail-panel .keyword-name{font-weight:700; color:var(--accent); font-size:12px}
+    .card-detail-panel .keyword-desc{color:var(--muted); font-size:11px; margin-top:2px}
+    .card-detail-panel .ability-text{background:rgba(255,214,91,0.08); border:1px solid rgba(255,214,91,0.2);
+      border-radius:8px; padding:8px 10px; margin-top:8px; color:#ffe8a8; font-size:12px}
+    .card-detail-panel .flavor-text{font-style:italic; color:var(--muted); font-size:11px; margin-top:8px;
+      border-left:2px solid var(--line); padding-left:10px}
+    .card-detail-panel .empty-hint{color:var(--muted); font-style:italic; font-size:12px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col">
+    <div class="panel">
+      <div class="between">
+        <div class="row">
+          <div class="title">COMBAT! The Card Game v2</div>
+          <div class="pill">Human vs AI</div>
+        </div>
+        <div class="row">
+          <button class="btn accent" id="btnNew">New Game</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="between">
+        <div class="row">
+          <div class="pill"><b>Phase</b>: <span id="phaseLbl">---</span></div>
+          <div class="pill"><b>Window</b>: <span id="windowLbl">---</span></div>
+          <div class="pill"><b>Turn</b>: <span id="turnLbl">1</span></div>
+          <div class="pill"><b>Active</b>: <span id="activeLbl">You</span></div>
+        </div>
+        <div class="row">
+          <!-- Manual draw button removed - draw happens automatically in Draw Phase -->
+          <button class="btn good" id="btnNext" disabled>Next Step</button>
+          <button class="btn warn" id="btnPass" disabled>Pass Priority</button>
+          <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-left:8px;cursor:pointer;">
+            <input type="checkbox" id="chkAutoAdvance" checked style="cursor:pointer;"> Auto-Advance
+          </label>
+        </div>
+      </div>
+      <div class="divider"></div>
+
+      <div class="grid2">
+        <!-- Player 0 (Human) -->
+        <div class="panel" style="margin:0">
+          <div class="between">
+            <div class="title">You (Blue/Black)</div>
+            <div class="row">
+              <div class="pill">Morale: <b id="p0Morale">20</b></div>
+              <div class="pill">Hand: <b id="p0HandN">0</b></div>
+              <div class="pill">Deck: <b id="p0DeckN">0</b></div>
+              <span class="supply-pool">Supply: <span id="p0Supply">0</span></span>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="zone" style="flex:1">
+              <h4>Leadership Zone</h4>
+              <div class="cards" id="p0LeaderZone"></div>
+            </div>
+            <div class="zone" style="flex:1">
+              <h4>Resources</h4>
+              <div class="cards" id="p0ResZone"></div>
+            </div>
+          </div>
+          <div class="zone" style="margin-top:10px">
+            <h4>Battlefield Units</h4>
+            <div class="cards" id="p0Units"></div>
+          </div>
+          <div class="zone" style="margin-top:10px">
+            <h4>Your Hand</h4>
+            <div class="cards" id="p0Hand"></div>
+          </div>
+        </div>
+
+        <!-- Player 1 (AI) -->
+        <div class="panel" style="margin:0">
+          <div class="between">
+            <div class="title">AI (Red/White)</div>
+            <div class="row">
+              <div class="pill">Morale: <b id="p1Morale">20</b></div>
+              <div class="pill">Hand: <b id="p1HandN">0</b></div>
+              <div class="pill">Deck: <b id="p1DeckN">0</b></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="zone" style="flex:1">
+              <h4>Leadership Zone</h4>
+              <div class="cards" id="p1LeaderZone"></div>
+            </div>
+            <div class="zone" style="flex:1">
+              <h4>Resources</h4>
+              <div class="cards" id="p1ResZone"></div>
+            </div>
+          </div>
+          <div class="zone" style="margin-top:10px">
+            <h4>Battlefield Units</h4>
+            <div class="cards" id="p1Units"></div>
+          </div>
+          <div class="zone" style="margin-top:10px">
+            <h4>AI Hand</h4>
+            <div class="hint">AI hand is hidden. Plays appear in the log.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Detail Panel -->
+      <div class="card-detail-panel" id="cardDetailPanel">
+        <h3 id="detailCardName">Card Details</h3>
+        <div id="detailContent">
+          <div class="empty-hint">Hover over or click on a card to see its details.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="panel" style="min-height:0; flex:1">
+      <div class="between">
+        <div class="title">Game Log</div>
+        <span class="hint">Click cards to play/select. During combat, select attackers then click Next.</span>
+      </div>
+      <div class="divider"></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modalTitle">Choose</h3>
+    <div id="modalBody" class="hint"></div>
+    <div class="divider"></div>
+    <div class="choices" id="modalChoices"></div>
+    <div class="divider"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" id="modalClose">Close / Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// COMBAT! THE CARD GAME - V2 CLEAN PROTOTYPE
+// ============================================================================
+// Modular structure:
+// 1. Constants & Card Database
+// 2. Utility Functions
+// 3. Game State Management
+// 4. Cost/Payment System
+// 5. Card Playing System
+// 6. Combat System
+// 7. Effect Resolution System
+// 8. AI Logic
+// 9. UI/Render System
+// 10. Event Handlers
+// 11. Initialization
+// ============================================================================
+
+// ============================================================================
+// 1. CONSTANTS & CARD DATABASE
+// ============================================================================
+
+const COLORS = ["U", "B", "G", "W", "R"];
+const COLOR_NAMES = { U: "Blue", B: "Black", G: "Green", W: "White", R: "Red" };
+
+const TYPE = {
+  RESOURCE: "Resource",
+  UNIT: "Unit",
+  QRO: "Quick Reaction Operation",
+  BPLAN: "Battle Plan",
+  TECH: "Technology",
+  GEAR: "Gear",
+  TRAIN: "Training"
+};
+
+const KEYWORD = {
+  AMBUSH: "Ambush",
+  ARMOR: "Armor",
+  BARRAGE: "Barrage",
+  BURN: "Burn",
+  ANTIAIR: "Anti-Air",
+  AIRBORNE: "Airborne",
+  CAMOUFLAGE: "Camouflage",
+  SUPPRESS: "Suppress",
+  ENTRENCH: "Entrench",
+  LOGISTICS: "Logistics"
+};
+
+const PHASE = {
+  READY: "Ready",
+  DRAW: "Draw",
+  MAIN1: "Main (Pre-Combat)",
+  COMBAT_DECLARE_ATTACKERS: "Declare Attackers",
+  COMBAT_WINDOW_A: "Window A",
+  COMBAT_DECLARE_BLOCKERS: "Declare Blockers",
+  COMBAT_WINDOW_B: "Window B",
+  COMBAT_DAMAGE: "Damage",
+  MAIN2: "Main (Post-Combat)",
+  END: "End"
+};
+
+const PHASE_ORDER = [
+  PHASE.READY,
+  PHASE.DRAW,
+  PHASE.MAIN1,
+  PHASE.COMBAT_DECLARE_ATTACKERS,
+  PHASE.COMBAT_WINDOW_A,
+  PHASE.COMBAT_DECLARE_BLOCKERS,
+  PHASE.COMBAT_WINDOW_B,
+  PHASE.COMBAT_DAMAGE,
+  PHASE.MAIN2,
+  PHASE.END
+];
+
+// Complete 85-card database
+const CARD_DATABASE = [
+  // ==================== RESOURCES (20) ====================
+  { name: "Naval Base", type: TYPE.RESOURCE, colors: ["U"], produces: ["U"], entersExhausted: false },
+  { name: "Signals Station", type: TYPE.RESOURCE, colors: ["U"], produces: ["U"], entersExhausted: false, onEnter: "ScryTop" },
+  { name: "Forward HQ", type: TYPE.RESOURCE, colors: ["B"], produces: ["B"], entersExhausted: false },
+  { name: "Field Morgue", type: TYPE.RESOURCE, colors: ["B"], produces: ["B"], entersExhausted: false },
+  { name: "Supply Depot", type: TYPE.RESOURCE, colors: ["G"], produces: ["G"], entersExhausted: false },
+  { name: "Rail Logistics Hub", type: TYPE.RESOURCE, colors: ["G"], produces: ["G"], entersExhausted: true },
+  { name: "Airfield", type: TYPE.RESOURCE, colors: ["W"], produces: ["W"], entersExhausted: false },
+  { name: "Aid Station", type: TYPE.RESOURCE, colors: ["W"], produces: ["W"], entersExhausted: false },
+  { name: "Artillery Park", type: TYPE.RESOURCE, colors: ["R"], produces: ["R"], entersExhausted: false },
+  { name: "Fuel Dump", type: TYPE.RESOURCE, colors: ["R"], produces: ["R"], entersExhausted: false },
+  { name: "Shadow Port", type: TYPE.RESOURCE, colors: ["U", "B"], produces: ["U", "B"], entersExhausted: false },
+  { name: "Coastal Airstrip", type: TYPE.RESOURCE, colors: ["U", "W"], produces: ["U", "W"], entersExhausted: false },
+  { name: "Frontline Corridor", type: TYPE.RESOURCE, colors: ["B", "R"], produces: ["B", "R"], entersExhausted: false },
+  { name: "Lend-Lease Route", type: TYPE.RESOURCE, colors: ["W", "G"], produces: ["W", "G"], entersExhausted: false },
+  { name: "Combined Arms Range", type: TYPE.RESOURCE, colors: ["R", "W"], produces: ["R", "W"], entersExhausted: false },
+  { name: "War-Torn Province", type: TYPE.RESOURCE, colors: [], produces: ["Any"], entersExhausted: true },
+  { name: "Captured Stockpile", type: TYPE.RESOURCE, colors: [], produces: ["Any"], entersExhausted: false },
+  { name: "Fortified Ridge", type: TYPE.RESOURCE, colors: [], produces: ["Any"], entersExhausted: false },
+  { name: "Ammunition Cache", type: TYPE.RESOURCE, colors: [], produces: ["Any"], entersExhausted: false },
+  { name: "Observer Tower", type: TYPE.RESOURCE, colors: [], produces: ["Any"], entersExhausted: false },
+
+  // ==================== UNITS (30) ====================
+  // Blue Units (6)
+  { name: "Deck Officer", type: TYPE.UNIT, cost: "1U", colors: ["U"], atk: 1, def: 2, keywords: [KEYWORD.ANTIAIR] },
+  { name: "Covert Diver", type: TYPE.UNIT, cost: "1U", colors: ["U"], atk: 1, def: 1, keywords: ["Camouflage 1"], onHitMorale: "Loot1" },
+  { name: "Marine Boarding Party", type: TYPE.UNIT, cost: "2U", colors: ["U"], atk: 2, def: 2, onAttack: "SuppressBlocker" },
+  { name: "Codebreaker Cell", type: TYPE.UNIT, cost: "2U", colors: ["U"], atk: 1, def: 3, onEnter: "Loot1" },
+  { name: "Submarine Wolfpack", type: TYPE.UNIT, cost: "3U", colors: ["U"], atk: 3, def: 2, keywords: ["Camouflage 1"] },
+  { name: "Frigate Escort", type: TYPE.UNIT, cost: "4U", colors: ["U"], atk: 3, def: 4, keywords: ["Armor 1"] },
+
+  // Black Units (6)
+  { name: "Trench Raiders", type: TYPE.UNIT, cost: "1B", colors: ["B"], atk: 2, def: 1 },
+  { name: "Night Patrol", type: TYPE.UNIT, cost: "2B", colors: ["B"], atk: 2, def: 2, keywords: ["Camouflage 1"] },
+  { name: "Sapper Team", type: TYPE.UNIT, cost: "2B", colors: ["B"], atk: 1, def: 3, keywords: [KEYWORD.AMBUSH] },
+  { name: "Gas Troopers", type: TYPE.UNIT, cost: "3B", colors: ["B"], atk: 3, def: 2, onHitUnitExtra: 1 },
+  { name: "Mortuary Detail", type: TYPE.UNIT, cost: "4B", colors: ["B"], atk: 3, def: 5, onAnyUnitDies: "GainMorale1", oncePerTurn: true },
+  { name: "Shock Battalion", type: TYPE.UNIT, cost: "5B", colors: ["B"], atk: 5, def: 4, onAttack: "EnemyLosesMorale1" },
+
+  // Green Units (6)
+  { name: "Quartermaster", type: TYPE.UNIT, cost: "2G", colors: ["G"], atk: 1, def: 3, keywords: ["Logistics 1"] },
+  { name: "Engineer Corps", type: TYPE.UNIT, cost: "2G", colors: ["G"], atk: 2, def: 2, blockBonus: { def: 2 } },
+  { name: "Field Medic Unit", type: TYPE.UNIT, cost: "3G", colors: ["G"], atk: 2, def: 3, onEnter: "GainMorale2" },
+  { name: "Supply Convoy", type: TYPE.UNIT, cost: "3G", colors: ["G"], atk: 2, def: 4, onEnter: "RampResourceTapped" },
+  { name: "Reinforcement Platoon", type: TYPE.UNIT, cost: "4G", colors: ["G"], atk: 4, def: 4 },
+  { name: "Heavy Transport", type: TYPE.UNIT, cost: "5G", colors: ["G"], atk: 5, def: 5, keywords: ["Armor 1"] },
+
+  // White Units (6)
+  { name: "Recon Biplane", type: TYPE.UNIT, cost: "1W", colors: ["W"], atk: 1, def: 1, keywords: [KEYWORD.AIRBORNE, KEYWORD.ANTIAIR] },
+  { name: "Paratrooper Squad", type: TYPE.UNIT, cost: "2W", colors: ["W"], atk: 2, def: 2, keywords: [KEYWORD.AIRBORNE] },
+  { name: "Search-and-Rescue Team", type: TYPE.UNIT, cost: "2W", colors: ["W"], atk: 1, def: 3, onEnter: "GainMorale2" },
+  { name: "Fighter Interceptor", type: TYPE.UNIT, cost: "3W", colors: ["W"], atk: 3, def: 2, keywords: [KEYWORD.AIRBORNE] },
+  { name: "Field Chaplain", type: TYPE.UNIT, cost: "3W", colors: ["W"], atk: 2, def: 4, teamBlockBuff: { def: 1 } },
+  { name: "Bomber Wing", type: TYPE.UNIT, cost: "5W", colors: ["W"], atk: 4, def: 4, keywords: [KEYWORD.AIRBORNE, KEYWORD.BARRAGE] },
+
+  // Red Units (6)
+  { name: "Forward Gunner", type: TYPE.UNIT, cost: "1R", colors: ["R"], atk: 2, def: 1 },
+  { name: "Rocket Troopers", type: TYPE.UNIT, cost: "2R", colors: ["R"], atk: 3, def: 1, keywords: [KEYWORD.BURN] },
+  { name: "Howitzer Battery", type: TYPE.UNIT, cost: "3R", colors: ["R"], atk: 3, def: 3, keywords: [KEYWORD.BARRAGE] },
+  { name: "Laser Rangefinder Crew", type: TYPE.UNIT, cost: "2R", colors: ["R"], atk: 1, def: 2, keywords: [KEYWORD.ANTIAIR] },
+  { name: "Flamethrower Team", type: TYPE.UNIT, cost: "3R", colors: ["R"], atk: 4, def: 2, onAttack: "SuppressOne" },
+  { name: "Siege Cannon", type: TYPE.UNIT, cost: "6R", colors: ["R"], atk: 6, def: 5, keywords: [KEYWORD.BARRAGE, "Armor 1"] },
+
+  // ==================== QUICK REACTION OPERATIONS (10) ====================
+  { name: "Intercept Signals", type: TYPE.QRO, cost: "2U", colors: ["U"], effect: { kind: "Loot", draw: 2, discard: 1 } },
+  { name: "Depth Charge", type: TYPE.QRO, cost: "1U", colors: ["U"], effect: { kind: "DealDamage", amount: 2, target: "unit" } },
+  { name: "Targeted Assassination", type: TYPE.QRO, cost: "2B", colors: ["B"], effect: { kind: "DestroySmall", maxCost: 3 } },
+  { name: "Chemical Raid", type: TYPE.QRO, cost: "3B", colors: ["B"], effect: { kind: "DamageUnitAndMorale", unitDamage: 3, moraleDamage: 1 } },
+  { name: "Emergency Resupply", type: TYPE.QRO, cost: "2G", colors: ["G"], effect: { kind: "TutorResource" } },
+  { name: "Rally the Rear", type: TYPE.QRO, cost: "3G", colors: ["G"], effect: { kind: "GainMorale", amount: 4 } },
+  { name: "Precision Strike", type: TYPE.QRO, cost: "3W", colors: ["W"], effect: { kind: "DestroyExhausted" } },
+  { name: "Airlift Evac", type: TYPE.QRO, cost: "1W", colors: ["W"], effect: { kind: "BounceOwnUnitDraw1" } },
+  { name: "Fire Mission", type: TYPE.QRO, cost: "2R", colors: ["R"], effect: { kind: "DealDamage", amount: 3, target: "unitOrLeader" } },
+  { name: "Scorched Earth", type: TYPE.QRO, cost: "4R", colors: ["R"], effect: { kind: "DamageAllUnits", amount: 2 } },
+
+  // ==================== BATTLE PLANS (10) ====================
+  { name: "Counterintel", type: TYPE.BPLAN, cost: "1U", colors: ["U"], effect: { kind: "CounterNextQRO" } },
+  { name: "Evasive Maneuver", type: TYPE.BPLAN, cost: "U", colors: ["U"], effect: { kind: "ReadyUnit" } },
+  { name: "Smoke Screen", type: TYPE.BPLAN, cost: "B", colors: ["B"], effect: { kind: "BuffUnit", def: 2, addKeyword: "Camouflage 1" } },
+  { name: "Last Stand", type: TYPE.BPLAN, cost: "2B", colors: ["B"], effect: { kind: "PreventDestroyOnce" } },
+  { name: "Reinforce Line", type: TYPE.BPLAN, cost: "1G", colors: ["G"], effect: { kind: "AddCounters", amount: 2 } },
+  { name: "Rapid Repairs", type: TYPE.BPLAN, cost: "2G", colors: ["G"], effect: { kind: "TempArmor", armor: 2 } },
+  { name: "Flak Curtain", type: TYPE.BPLAN, cost: "1W", colors: ["W"], effect: { kind: "DamageAirborne", amount: 2 } },
+  { name: "Combat Medics", type: TYPE.BPLAN, cost: "W", colors: ["W"], effect: { kind: "PreventDamageGainMorale", prevent: 2, morale: 1 } },
+  { name: "Overpressure Blast", type: TYPE.BPLAN, cost: "1R", colors: ["R"], effect: { kind: "DamageUnit", amount: 2 } },
+  { name: "Napalm Run", type: TYPE.BPLAN, cost: "2R", colors: ["R"], effect: { kind: "DamageAndNoBlock", amount: 2 } },
+
+  // ==================== TECHNOLOGY (8) ====================
+  { name: "Naval Blockade", type: TYPE.TECH, cost: "2U", colors: ["U"], effect: { kind: "OppResourcesETBTapped" } },
+  { name: "Spy Network", type: TYPE.TECH, cost: "3U", colors: ["U"], effect: { kind: "ScryOnDraw" } },
+  { name: "Occupation Regime", type: TYPE.TECH, cost: "3B", colors: ["B"], effect: { kind: "EnemyUnitDiesMoraleLoss", amount: 1 } },
+  { name: "Night Raids", type: TYPE.TECH, cost: "2B", colors: ["B"], effect: { kind: "CamoUnitsBonus", atk: 1 } },
+  { name: "Supply Lines", type: TYPE.TECH, cost: "2G", colors: ["G"], effect: { kind: "LogisticsAura", amount: 1 } },
+  { name: "War Economy", type: TYPE.TECH, cost: "4G", colors: ["G"], effect: { kind: "DrawOnResourcePlay" } },
+  { name: "Air Superiority", type: TYPE.TECH, cost: "3W", colors: ["W"], effect: { kind: "AirborneBonus", atk: 1 } },
+  { name: "Artillery Doctrine", type: TYPE.TECH, cost: "3R", colors: ["R"], effect: { kind: "BarrageBonus", amount: 1 } },
+
+  // ==================== GEAR (5) ====================
+  { name: "Encrypted Radio", type: TYPE.GEAR, cost: "1U", colors: ["U"], effect: { kind: "Attach", grant: [KEYWORD.ANTIAIR, "Camouflage 1"] } },
+  { name: "Sonar Kit", type: TYPE.GEAR, cost: "U", colors: ["U"], effect: { kind: "Attach", grant: ["Armor 1", KEYWORD.ANTIAIR] } },
+  { name: "Field Rations", type: TYPE.GEAR, cost: "1G", colors: ["G"], effect: { kind: "Attach", endGainMorale: 1 } },
+  { name: "Engineer Toolkit", type: TYPE.GEAR, cost: "2G", colors: ["G"], effect: { kind: "Attach", grant: [KEYWORD.ENTRENCH], blockArmor: 1 } },
+  { name: "Targeting Computer", type: TYPE.GEAR, cost: "1R", colors: ["R"], effect: { kind: "Attach", plusAtk: 1 } },
+
+  // ==================== TRAINING (3) ====================
+  { name: "Bayonet Training", type: TYPE.TRAIN, cost: "1B", colors: ["B"], effect: { kind: "Attach", plusAtk: 1, moraleOnKill: 1 } },
+  { name: "Gas Mask Drill", type: TYPE.TRAIN, cost: "1B", colors: ["B"], effect: { kind: "Attach", grant: ["Armor 1"], cantBeSuppressed: true } },
+  { name: "Bomb Rack", type: TYPE.TRAIN, cost: "2W", colors: ["W"], effect: { kind: "AttachAirborne", grant: [KEYWORD.BARRAGE] } },
+
+  // ==================== LEADERSHIP CARDS (5) ====================
+  { name: "Admiral of Intelligence", type: TYPE.UNIT, subtype: "Leadership", leadership: true, unique: true, cost: "3U", colors: ["U"], atk: 3, def: 4, onEnter: "Loot1", leaderEffect: { kind: "ScryOnDraw" } },
+  { name: "Field Marshal of Attrition", type: TYPE.UNIT, subtype: "Leadership", leadership: true, unique: true, cost: "3B", colors: ["B"], atk: 3, def: 3, onAnyOwnDies: "EnemyLosesMorale1", leaderEffect: { kind: "EnemyUnitDiesMoraleLoss", amount: 1 } },
+  { name: "Logistics General", type: TYPE.UNIT, subtype: "Leadership", leadership: true, unique: true, cost: "3G", colors: ["G"], atk: 2, def: 5, keywords: ["Logistics 1"], leaderEffect: { kind: "ExtraResourcePlay" } },
+  { name: "Air Command Chief", type: TYPE.UNIT, subtype: "Leadership", leadership: true, unique: true, cost: "3W", colors: ["W"], atk: 2, def: 4, keywords: [KEYWORD.AIRBORNE], leaderEffect: { kind: "PreventFirstMoraleDamage", amount: 1 } },
+  { name: "Artillery Commander", type: TYPE.UNIT, subtype: "Leadership", leadership: true, unique: true, cost: "3R", colors: ["R"], atk: 4, def: 2, keywords: [KEYWORD.BARRAGE], leaderEffect: { kind: "QRODamageBonus", amount: 1 } }
+];
+
+// Card Type SVG Icons
+const CARD_TYPE_ICONS = {
+  [TYPE.RESOURCE]: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="3" y="7" width="18" height="12" rx="1"/>
+    <path d="M3 11h18"/>
+    <path d="M7 7V5a2 2 0 012-2h6a2 2 0 012 2v2"/>
+  </svg>`,
+  [TYPE.UNIT]: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M12 2C9 2 7 4 7 7c0 2 1 3 2 4l-3 10h12l-3-10c1-1 2-2 2-4 0-3-2-5-5-5z"/>
+    <circle cx="12" cy="6" r="2"/>
+  </svg>`,
+  [TYPE.QRO]: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+  </svg>`,
+  [TYPE.BPLAN]: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="4" y="2" width="16" height="20" rx="1"/>
+    <path d="M8 6h8"/>
+    <path d="M8 10h8"/>
+    <path d="M8 14h4"/>
+    <circle cx="16" cy="17" r="2"/>
+    <path d="M14 15l4 4"/>
+  </svg>`,
+  [TYPE.TECH]: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M12 1v4"/>
+    <path d="M12 19v4"/>
+    <path d="M1 12h4"/>
+    <path d="M19 12h4"/>
+    <path d="M4.22 4.22l2.83 2.83"/>
+    <path d="M16.95 16.95l2.83 2.83"/>
+    <path d="M4.22 19.78l2.83-2.83"/>
+    <path d="M16.95 7.05l2.83-2.83"/>
+  </svg>`,
+  [TYPE.GEAR]: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+  </svg>`,
+  [TYPE.TRAIN]: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="10"/>
+    <circle cx="12" cy="12" r="6"/>
+    <circle cx="12" cy="12" r="2"/>
+  </svg>`,
+  "Leadership": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
+  </svg>`
+};
+
+// Deck lists
+const DECKLIST_HUMAN = [
+  // Resources (24)
+  ...Array(4).fill("Naval Base"),
+  ...Array(4).fill("Signals Station"),
+  ...Array(4).fill("Forward HQ"),
+  ...Array(4).fill("Field Morgue"),
+  ...Array(4).fill("Shadow Port"),
+  ...Array(4).fill("War-Torn Province"),
+  // Units (18)
+  ...Array(4).fill("Deck Officer"),
+  ...Array(4).fill("Codebreaker Cell"),
+  ...Array(3).fill("Submarine Wolfpack"),
+  ...Array(3).fill("Night Patrol"),
+  ...Array(2).fill("Sapper Team"),
+  ...Array(2).fill("Mortuary Detail"),
+  // QROs (9)
+  ...Array(4).fill("Depth Charge"),
+  ...Array(3).fill("Targeted Assassination"),
+  ...Array(2).fill("Intercept Signals"),
+  // Tech & Leaders (9)
+  ...Array(2).fill("Spy Network"),
+  ...Array(2).fill("Night Raids"),
+  ...Array(2).fill("Smoke Screen"),
+  ...Array(1).fill("Admiral of Intelligence"),
+  ...Array(1).fill("Field Marshal of Attrition"),
+  ...Array(1).fill("Last Stand")
+];
+
+const DECKLIST_AI = [
+  // Resources (24)
+  ...Array(4).fill("Airfield"),
+  ...Array(4).fill("Aid Station"),
+  ...Array(4).fill("Artillery Park"),
+  ...Array(4).fill("Fuel Dump"),
+  ...Array(4).fill("Combined Arms Range"),
+  ...Array(4).fill("War-Torn Province"),
+  // Units (18)
+  ...Array(4).fill("Forward Gunner"),
+  ...Array(4).fill("Rocket Troopers"),
+  ...Array(4).fill("Howitzer Battery"),
+  ...Array(2).fill("Flamethrower Team"),
+  ...Array(2).fill("Fighter Interceptor"),
+  ...Array(2).fill("Paratrooper Squad"),
+  // QROs (9)
+  ...Array(4).fill("Fire Mission"),
+  ...Array(3).fill("Precision Strike"),
+  ...Array(2).fill("Scorched Earth"),
+  // Tech & Leaders (9)
+  ...Array(2).fill("Artillery Doctrine"),
+  ...Array(2).fill("Air Superiority"),
+  ...Array(2).fill("Overpressure Blast"),
+  ...Array(1).fill("Air Command Chief"),
+  ...Array(1).fill("Artillery Commander"),
+  ...Array(1).fill("Bomber Wing")
+];
+
+// ============================================================================
+// 2. UTILITY FUNCTIONS
+// ============================================================================
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function getCardDefinition(name) {
+  return CARD_DATABASE.find(c => c.name === name);
+}
+
+function createCardInstance(cardName) {
+  const def = getCardDefinition(cardName);
+  if (!def) {
+    console.error("Unknown card:", cardName);
+    return null;
+  }
+  return {
+    ...deepClone(def),
+    id: `${cardName}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    exhausted: false, // Resources are never exhausted when played; entersExhausted only matters for special effects
+    damage: 0,
+    counters: 0,
+    attachments: [],
+    tempEffects: {},
+    summoningSick: false // Units get this set to true when played
+  };
+}
+
+function parseCost(costStr) {
+  const result = { generic: 0, pips: { U: 0, B: 0, G: 0, W: 0, R: 0 } };
+  if (!costStr || costStr === "---") return result;
+
+  const str = String(costStr).trim();
+  const match = str.match(/^(\d+)/);
+  let remaining = str;
+
+  if (match) {
+    result.generic = parseInt(match[1], 10);
+    remaining = str.slice(match[1].length);
+  }
+
+  for (const ch of remaining) {
+    if (result.pips[ch] !== undefined) {
+      result.pips[ch]++;
+    }
+  }
+
+  return result;
+}
+
+function costToString(cost) {
+  let str = "";
+  if (cost.generic > 0) str += cost.generic;
+  for (const color of COLORS) {
+    str += color.repeat(cost.pips[color]);
+  }
+  return str || "0";
+}
+
+function getTotalCostValue(costStr) {
+  const cost = parseCost(costStr);
+  let total = cost.generic;
+  for (const color of COLORS) {
+    total += cost.pips[color];
+  }
+  return total;
+}
+
+function hasKeyword(card, keyword) {
+  if (!card.keywords) return false;
+  return card.keywords.some(kw => {
+    if (typeof kw === "string") {
+      return kw === keyword || kw.startsWith(keyword + " ");
+    }
+    return kw === keyword;
+  });
+}
+
+function getKeywordValue(card, keyword) {
+  if (!card.keywords) return 0;
+  for (const kw of card.keywords) {
+    if (typeof kw === "string" && kw.startsWith(keyword + " ")) {
+      return parseInt(kw.split(" ")[1], 10) || 0;
+    }
+  }
+  return 0;
+}
+
+function getUnitDef(unit, player) {
+  let def = unit.def;
+
+  // Block bonus (Engineer Corps)
+  if (unit.blockBonus && unit.tempEffects.isBlocking) {
+    def += unit.blockBonus.def || 0;
+  }
+
+  // Field Chaplain team buff
+  for (const ally of player.units) {
+    if (ally.teamBlockBuff && unit.tempEffects.isBlocking && ally.id !== unit.id) {
+      def += ally.teamBlockBuff.def || 0;
+    }
+  }
+
+  // Temporary armor adds to effective toughness conceptually (handled in damage)
+  return def;
+}
+
+function getUnitAtk(unit, player) {
+  let atk = unit.atk;
+
+  // Night Raids tech bonus for camo units
+  for (const tech of player.tech) {
+    if (tech.effect && tech.effect.kind === "CamoUnitsBonus") {
+      if (hasKeyword(unit, KEYWORD.CAMOUFLAGE) || getKeywordValue(unit, "Camouflage") > 0) {
+        atk += tech.effect.atk || 0;
+      }
+    }
+    if (tech.effect && tech.effect.kind === "AirborneBonus") {
+      if (hasKeyword(unit, KEYWORD.AIRBORNE)) {
+        atk += tech.effect.atk || 0;
+      }
+    }
+  }
+
+  // Attachment bonuses
+  for (const attach of unit.attachments) {
+    if (attach.effect && attach.effect.plusAtk) {
+      atk += attach.effect.plusAtk;
+    }
+  }
+
+  return atk;
+}
+
+function getCardTypeIcon(card) {
+  // Leadership cards get a special star icon
+  if (card.leadership || card.subtype === "Leadership") {
+    return CARD_TYPE_ICONS["Leadership"];
+  }
+  return CARD_TYPE_ICONS[card.type] || "";
+}
+
+function getArmorValue(unit) {
+  let armor = getKeywordValue(unit, "Armor");
+
+  // Attachment armor
+  for (const attach of unit.attachments) {
+    if (attach.effect && attach.effect.grant) {
+      for (const kw of attach.effect.grant) {
+        if (typeof kw === "string" && kw.startsWith("Armor ")) {
+          armor += parseInt(kw.split(" ")[1], 10) || 0;
+        }
+      }
+    }
+  }
+
+  // Temporary armor
+  if (unit.tempEffects.tempArmor) {
+    armor += unit.tempEffects.tempArmor;
+  }
+
+  return armor;
+}
+
+// ============================================================================
+// 3. GAME STATE MANAGEMENT
+// ============================================================================
+
+let gameState = null;
+let autoAdvanceEnabled = true; // Global setting for auto-advance feature
+const AUTO_ADVANCE_DELAY = 400; // Milliseconds to wait before auto-advancing
+
+function createPlayer(name, deckList) {
+  const deck = shuffle(deckList.map(createCardInstance).filter(c => c !== null));
+
+  // Ensure 60 cards
+  while (deck.length < 60) {
+    deck.push(createCardInstance("Captured Stockpile"));
+  }
+
+  return {
+    name,
+    morale: 20,
+    deck: deck.slice(0, 60),
+    hand: [],
+    discard: [],
+    resources: [],
+    units: [],
+    tech: [],
+    leaderZone: null,
+    resourcePlayedThisTurn: false,
+    extraResourcePlays: 0,
+    tempSupply: 0,
+    passedPriority: false,
+    preventMoraleDamageThisTurn: 0,
+    perTurnFlags: {}
+  };
+}
+
+function initializeGame() {
+  gameState = {
+    turn: 1,
+    activePlayer: 0,
+    firstPlayer: 0,
+    currentPhase: PHASE.READY,
+    responseWindow: null,
+    combat: {
+      attackers: [],
+      blocks: [],
+      declaredAttackers: false
+    },
+    gameOver: false,
+    winner: null,
+    pendingEffect: null
+  };
+
+  gameState.players = [
+    createPlayer("You", DECKLIST_HUMAN),
+    createPlayer("AI", DECKLIST_AI)
+  ];
+
+  // Draw opening hands
+  for (let i = 0; i < 7; i++) {
+    drawCard(0);
+    drawCard(1);
+  }
+
+  log("sys", "Game started. You go first.");
+  log("sys", "First player skips draw on turn 1.");
+}
+
+function drawCard(playerIndex) {
+  const player = gameState.players[playerIndex];
+  if (player.deck.length === 0) {
+    log("warn", `${player.name} has no cards to draw!`);
+    return null;
+  }
+  const card = player.deck.pop();
+  player.hand.push(card);
+  return card;
+}
+
+function discardCard(playerIndex, cardId) {
+  const player = gameState.players[playerIndex];
+  const idx = player.hand.findIndex(c => c.id === cardId);
+  if (idx !== -1) {
+    const card = player.hand.splice(idx, 1)[0];
+    player.discard.push(card);
+    return card;
+  }
+  return null;
+}
+
+// ============================================================================
+// 4. COST/PAYMENT SYSTEM
+// ============================================================================
+
+function calculateAvailableSupply(playerIndex) {
+  const player = gameState.players[playerIndex];
+  const supply = { generic: 0, pips: { U: 0, B: 0, G: 0, W: 0, R: 0 } };
+
+  // Count untapped resources
+  for (const res of player.resources) {
+    if (!res.exhausted) {
+      if (res.produces.includes("Any")) {
+        supply.generic++;
+      } else {
+        for (const color of res.produces) {
+          supply.pips[color]++;
+        }
+      }
+    }
+  }
+
+  // Add temporary supply from Logistics
+  supply.generic += player.tempSupply || 0;
+
+  return supply;
+}
+
+function canAfford(playerIndex, cost, extraGeneric = 0) {
+  const supply = calculateAvailableSupply(playerIndex);
+  const parsed = parseCost(cost);
+
+  // Check colored pips first
+  let genericNeeded = parsed.generic + extraGeneric;
+
+  for (const color of COLORS) {
+    const needed = parsed.pips[color];
+    const available = supply.pips[color];
+    if (available < needed) {
+      // Try to use generic (any-color) to cover
+      const deficit = needed - available;
+      if (supply.generic >= deficit) {
+        supply.generic -= deficit;
+      } else {
+        return false;
+      }
+    }
+  }
+
+  // Check if we have enough for generic portion
+  let totalRemaining = supply.generic;
+  for (const color of COLORS) {
+    totalRemaining += Math.max(0, supply.pips[color] - parsed.pips[color]);
+  }
+
+  return totalRemaining >= genericNeeded;
+}
+
+function payForCard(playerIndex, card, extraGeneric = 0) {
+  const player = gameState.players[playerIndex];
+  const cost = parseCost(card.cost);
+  cost.generic += extraGeneric;
+
+  // Sort resources: colored first, then any
+  const coloredResources = player.resources.filter(r => !r.exhausted && !r.produces.includes("Any"));
+  const anyResources = player.resources.filter(r => !r.exhausted && r.produces.includes("Any"));
+
+  // Pay colored pips
+  for (const color of COLORS) {
+    let needed = cost.pips[color];
+
+    // Use colored resources first
+    for (const res of coloredResources) {
+      if (needed <= 0) break;
+      if (!res.exhausted && res.produces.includes(color)) {
+        res.exhausted = true;
+        needed--;
+      }
+    }
+
+    // Use any-color resources for remaining
+    for (const res of anyResources) {
+      if (needed <= 0) break;
+      if (!res.exhausted) {
+        res.exhausted = true;
+        needed--;
+      }
+    }
+  }
+
+  // Pay generic cost
+  let genericNeeded = cost.generic;
+
+  // Use temp supply first
+  const tempUsed = Math.min(player.tempSupply || 0, genericNeeded);
+  player.tempSupply -= tempUsed;
+  genericNeeded -= tempUsed;
+
+  // Then use any remaining untapped resources
+  for (const res of [...coloredResources, ...anyResources]) {
+    if (genericNeeded <= 0) break;
+    if (!res.exhausted) {
+      res.exhausted = true;
+      genericNeeded--;
+    }
+  }
+
+  return true;
+}
+
+// ============================================================================
+// 5. CARD PLAYING SYSTEM
+// ============================================================================
+
+function canPlayCard(playerIndex, card) {
+  const player = gameState.players[playerIndex];
+  const phase = gameState.currentPhase;
+  const isActive = gameState.activePlayer === playerIndex;
+
+  // Resources
+  if (card.type === TYPE.RESOURCE) {
+    if (!isActive) return false;
+    if (phase !== PHASE.MAIN1 && phase !== PHASE.MAIN2) return false;
+    const allowedPlays = 1 + (player.extraResourcePlays || 0);
+    return !player.resourcePlayedThisTurn || player.resourcePlayedThisTurn < allowedPlays;
+  }
+
+  // QROs can be played in response windows
+  if (card.type === TYPE.QRO) {
+    const inWindow = gameState.responseWindow === "A" || gameState.responseWindow === "B";
+    if (inWindow) {
+      return canAfford(playerIndex, card.cost);
+    }
+    // Also playable in main phases at sorcery speed
+    if (isActive && (phase === PHASE.MAIN1 || phase === PHASE.MAIN2)) {
+      return canAfford(playerIndex, card.cost);
+    }
+    return false;
+  }
+
+  // Battle Plans - sorcery speed only
+  if (card.type === TYPE.BPLAN) {
+    if (!isActive) return false;
+    if (phase !== PHASE.MAIN1 && phase !== PHASE.MAIN2) return false;
+    return canAfford(playerIndex, card.cost);
+  }
+
+  // Units (including Leadership)
+  if (card.type === TYPE.UNIT) {
+    if (!isActive) return false;
+    if (phase !== PHASE.MAIN1 && phase !== PHASE.MAIN2) return false;
+
+    // Check if can afford field mode
+    const canFieldMode = canAfford(playerIndex, card.cost);
+
+    // Check if can afford command mode (leadership only)
+    const canCommandMode = card.leadership && canAfford(playerIndex, card.cost, 2);
+
+    return canFieldMode || canCommandMode;
+  }
+
+  // Tech, Gear, Training - sorcery speed
+  if (card.type === TYPE.TECH || card.type === TYPE.GEAR || card.type === TYPE.TRAIN) {
+    if (!isActive) return false;
+    if (phase !== PHASE.MAIN1 && phase !== PHASE.MAIN2) return false;
+    return canAfford(playerIndex, card.cost);
+  }
+
+  return false;
+}
+
+function playCard(playerIndex, cardId, options = {}) {
+  const player = gameState.players[playerIndex];
+  const cardIndex = player.hand.findIndex(c => c.id === cardId);
+  if (cardIndex === -1) return false;
+
+  const card = player.hand[cardIndex];
+
+  if (!canPlayCard(playerIndex, card)) {
+    log("warn", `Cannot play ${card.name} right now.`);
+    return false;
+  }
+
+  // Handle different card types
+  if (card.type === TYPE.RESOURCE) {
+    return playResource(playerIndex, cardIndex);
+  }
+
+  if (card.type === TYPE.UNIT) {
+    if (card.leadership && options.commandMode) {
+      return playLeadershipCommandMode(playerIndex, cardIndex);
+    }
+    return playUnit(playerIndex, cardIndex);
+  }
+
+  if (card.type === TYPE.QRO) {
+    return playQRO(playerIndex, cardIndex, options.target);
+  }
+
+  if (card.type === TYPE.BPLAN) {
+    return playBattlePlan(playerIndex, cardIndex, options.target);
+  }
+
+  if (card.type === TYPE.TECH) {
+    return playTech(playerIndex, cardIndex);
+  }
+
+  if (card.type === TYPE.GEAR || card.type === TYPE.TRAIN) {
+    return playAttachment(playerIndex, cardIndex, options.target);
+  }
+
+  return false;
+}
+
+function playResource(playerIndex, cardIndex) {
+  const player = gameState.players[playerIndex];
+  const card = player.hand.splice(cardIndex, 1)[0];
+
+  // Resources can be used immediately - only exhaust if entersExhausted is true
+  card.exhausted = !!card.entersExhausted;
+
+  player.resources.push(card);
+  player.resourcePlayedThisTurn = (player.resourcePlayedThisTurn || 0) + 1;
+
+  const tapStatus = card.exhausted ? " (enters exhausted)" : " (ready to use)";
+  log("good", `${player.name} plays ${card.name}${tapStatus}.`);
+
+  // On-enter effects
+  if (card.onEnter === "ScryTop") {
+    log("sys", `${card.name}: Look at top card (scry not fully implemented).`);
+  }
+
+  // Check auto-advance after human plays a card
+  if (playerIndex === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function playUnit(playerIndex, cardIndex) {
+  const player = gameState.players[playerIndex];
+  const card = player.hand[cardIndex];
+
+  if (!canAfford(playerIndex, card.cost)) {
+    log("warn", `Cannot afford ${card.name}.`);
+    return false;
+  }
+
+  payForCard(playerIndex, card);
+  player.hand.splice(cardIndex, 1);
+
+  // Units have summoning sickness - cannot attack the turn they are played
+  // Ambush units bypass this restriction
+  if (hasKeyword(card, KEYWORD.AMBUSH)) {
+    card.summoningSick = false;
+    log("good", `${player.name} deploys ${card.name} (${card.atk}/${card.def}) - Ambush: can attack immediately!`);
+  } else {
+    card.summoningSick = true;
+    log("good", `${player.name} deploys ${card.name} (${card.atk}/${card.def}) - summoning sickness until next turn.`);
+  }
+
+  player.units.push(card);
+
+  // On-enter effects
+  handleOnEnterEffects(playerIndex, card);
+
+  // Check auto-advance after human plays a card
+  if (playerIndex === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function playLeadershipCommandMode(playerIndex, cardIndex) {
+  const player = gameState.players[playerIndex];
+  const card = player.hand[cardIndex];
+
+  if (player.leaderZone) {
+    log("warn", "Already have a leader in Command Mode.");
+    return false;
+  }
+
+  if (!canAfford(playerIndex, card.cost, 2)) {
+    log("warn", `Cannot afford ${card.name} in Command Mode.`);
+    return false;
+  }
+
+  payForCard(playerIndex, card, 2);
+  player.hand.splice(cardIndex, 1);
+
+  card.counters = card.atk; // Starting counters = printed ATK
+  player.leaderZone = card;
+
+  log("good", `${player.name} deploys ${card.name} to Leadership Zone with ${card.counters} counters.`);
+
+  // Apply leader effect
+  applyLeaderEffect(playerIndex, card);
+
+  // Check auto-advance after human plays a card
+  if (playerIndex === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function playQRO(playerIndex, cardIndex, targetInfo) {
+  const player = gameState.players[playerIndex];
+  const card = player.hand[cardIndex];
+
+  if (!canAfford(playerIndex, card.cost)) {
+    log("warn", `Cannot afford ${card.name}.`);
+    return false;
+  }
+
+  payForCard(playerIndex, card);
+  player.hand.splice(cardIndex, 1);
+
+  log("good", `${player.name} plays ${card.name}!`);
+
+  // Resolve effect
+  resolveEffect(playerIndex, card, targetInfo);
+
+  player.discard.push(card);
+
+  // Check auto-advance after human plays a card
+  if (playerIndex === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function playBattlePlan(playerIndex, cardIndex, targetInfo) {
+  const player = gameState.players[playerIndex];
+  const card = player.hand[cardIndex];
+
+  if (!canAfford(playerIndex, card.cost)) {
+    log("warn", `Cannot afford ${card.name}.`);
+    return false;
+  }
+
+  payForCard(playerIndex, card);
+  player.hand.splice(cardIndex, 1);
+
+  log("good", `${player.name} plays ${card.name}!`);
+
+  // Resolve effect
+  resolveEffect(playerIndex, card, targetInfo);
+
+  player.discard.push(card);
+
+  // Check auto-advance after human plays a card
+  if (playerIndex === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function playTech(playerIndex, cardIndex) {
+  const player = gameState.players[playerIndex];
+  const card = player.hand[cardIndex];
+
+  if (!canAfford(playerIndex, card.cost)) {
+    log("warn", `Cannot afford ${card.name}.`);
+    return false;
+  }
+
+  payForCard(playerIndex, card);
+  player.hand.splice(cardIndex, 1);
+  player.tech.push(card);
+
+  log("good", `${player.name} deploys ${card.name}.`);
+
+  // Check auto-advance after human plays a card
+  if (playerIndex === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function playAttachment(playerIndex, cardIndex, targetUnitId) {
+  const player = gameState.players[playerIndex];
+  const card = player.hand[cardIndex];
+
+  if (!canAfford(playerIndex, card.cost)) {
+    log("warn", `Cannot afford ${card.name}.`);
+    return false;
+  }
+
+  // Find target unit
+  let targetUnit = null;
+  for (const unit of player.units) {
+    if (unit.id === targetUnitId) {
+      targetUnit = unit;
+      break;
+    }
+  }
+
+  if (!targetUnit) {
+    log("warn", "No valid target for attachment.");
+    return false;
+  }
+
+  // Check airborne requirement
+  if (card.effect && card.effect.kind === "AttachAirborne") {
+    if (!hasKeyword(targetUnit, KEYWORD.AIRBORNE)) {
+      log("warn", `${card.name} can only attach to Airborne units.`);
+      return false;
+    }
+  }
+
+  payForCard(playerIndex, card);
+  player.hand.splice(cardIndex, 1);
+  targetUnit.attachments.push(card);
+
+  log("good", `${player.name} attaches ${card.name} to ${targetUnit.name}.`);
+
+  // Check auto-advance after human plays a card
+  if (playerIndex === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function handleOnEnterEffects(playerIndex, card) {
+  const player = gameState.players[playerIndex];
+
+  if (card.onEnter === "Loot1") {
+    if (player.deck.length > 0) {
+      drawCard(playerIndex);
+      if (player.hand.length > 0) {
+        // Discard last drawn for simplicity
+        const discarded = player.hand.pop();
+        player.discard.push(discarded);
+        log("sys", `${player.name} loots 1 (draw then discard).`);
+      }
+    }
+  }
+
+  if (card.onEnter === "GainMorale2") {
+    player.morale += 2;
+    log("good", `${player.name} gains 2 Morale.`);
+  }
+
+  if (card.onEnter === "RampResourceTapped") {
+    // Search deck for a resource and put it into play tapped
+    const resourceIdx = player.deck.findIndex(c => c.type === TYPE.RESOURCE);
+    if (resourceIdx !== -1) {
+      const res = player.deck.splice(resourceIdx, 1)[0];
+      res.exhausted = true;
+      player.resources.push(res);
+      log("good", `${player.name} puts ${res.name} into play tapped.`);
+    }
+  }
+}
+
+function applyLeaderEffect(playerIndex, card) {
+  const player = gameState.players[playerIndex];
+
+  if (card.leaderEffect) {
+    if (card.leaderEffect.kind === "ExtraResourcePlay") {
+      player.extraResourcePlays = (player.extraResourcePlays || 0) + 1;
+      log("sys", `${card.name} allows an extra resource play per turn.`);
+    }
+    if (card.leaderEffect.kind === "PreventFirstMoraleDamage") {
+      player.preventMoraleDamageThisTurn = card.leaderEffect.amount;
+      log("sys", `${card.name} will prevent the first ${card.leaderEffect.amount} morale damage each turn.`);
+    }
+  }
+}
+
+// ============================================================================
+// 6. COMBAT SYSTEM
+// ============================================================================
+
+function declareAttacker(unitId, target = "Morale") {
+  const activePlayer = gameState.players[gameState.activePlayer];
+  const unit = activePlayer.units.find(u => u.id === unitId);
+
+  if (!unit) return false;
+  if (unit.exhausted) {
+    log("warn", `${unit.name} is exhausted and cannot attack.`);
+    return false;
+  }
+
+  // Check summoning sickness - units cannot attack the turn they are played
+  // (unless they have Ambush, which sets summoningSick to false)
+  if (unit.summoningSick) {
+    log("warn", `${unit.name} has summoning sickness and cannot attack this turn.`);
+    return false;
+  }
+
+  // Check if already declared
+  const existing = gameState.combat.attackers.find(a => a.unitId === unitId);
+  if (existing) {
+    // Toggle off - unexhaust the unit
+    unit.exhausted = false;
+    gameState.combat.attackers = gameState.combat.attackers.filter(a => a.unitId !== unitId);
+    log("sys", `${unit.name} is no longer attacking.`);
+    return true;
+  }
+
+  // Add as attacker
+  gameState.combat.attackers.push({
+    unitId,
+    target,
+    blocked: false
+  });
+
+  unit.exhausted = true;
+  log("sys", `${unit.name} attacks ${target}.`);
+
+  // Trigger on-attack effects
+  handleOnAttackEffects(gameState.activePlayer, unit);
+
+  // Check auto-advance after declaring attacker (human only)
+  if (gameState.activePlayer === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function handleOnAttackEffects(playerIndex, attacker) {
+  const opponent = gameState.players[1 - playerIndex];
+
+  if (attacker.onAttack === "EnemyLosesMorale1") {
+    opponent.morale -= 1;
+    log("bad", `${opponent.name} loses 1 Morale (${attacker.name} attack trigger).`);
+  }
+
+  if (attacker.onAttack === "SuppressOne" || attacker.onAttack === "SuppressBlocker") {
+    // Mark a potential blocker as suppressed
+    if (opponent.units.length > 0) {
+      const target = opponent.units[0]; // Simple: suppress first unit
+      target.tempEffects.suppressed = true;
+      log("warn", `${target.name} is suppressed and cannot block this turn.`);
+    }
+  }
+}
+
+function declareBlocker(blockerId, attackerId) {
+  const defendingPlayer = gameState.players[1 - gameState.activePlayer];
+  const attackingPlayer = gameState.players[gameState.activePlayer];
+
+  const blocker = defendingPlayer.units.find(u => u.id === blockerId);
+  const attacker = attackingPlayer.units.find(u => u.id === attackerId);
+
+  if (!blocker || !attacker) return false;
+
+  // Check if suppressed
+  if (blocker.tempEffects.suppressed) {
+    log("warn", `${blocker.name} is suppressed and cannot block.`);
+    return false;
+  }
+
+  // Check airborne
+  if (hasKeyword(attacker, KEYWORD.AIRBORNE)) {
+    const canBlockAirborne = hasKeyword(blocker, KEYWORD.AIRBORNE) || hasKeyword(blocker, KEYWORD.ANTIAIR);
+    if (!canBlockAirborne) {
+      log("warn", `${blocker.name} cannot block Airborne units.`);
+      return false;
+    }
+  }
+
+  // Remove existing block assignment for this blocker
+  gameState.combat.blocks = gameState.combat.blocks.filter(b => b.blockerId !== blockerId);
+
+  // Add new block
+  gameState.combat.blocks.push({
+    attackerId,
+    blockerId
+  });
+
+  blocker.tempEffects.isBlocking = true;
+
+  // Mark attacker as blocked
+  const attackerEntry = gameState.combat.attackers.find(a => a.unitId === attackerId);
+  if (attackerEntry) {
+    attackerEntry.blocked = true;
+  }
+
+  log("sys", `${blocker.name} blocks ${attacker.name}.`);
+
+  // Check auto-advance after declaring blocker (human defending against AI)
+  // Human is player 0, and when AI (player 1) is attacking, human defends
+  if (1 - gameState.activePlayer === 0) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+
+  return true;
+}
+
+function resolveCombatDamage() {
+  const attackingPlayer = gameState.players[gameState.activePlayer];
+  const defendingPlayer = gameState.players[1 - gameState.activePlayer];
+
+  log("sys", "--- Damage Step ---");
+
+  // Process Barrage (pre-combat damage to blockers)
+  for (const attack of gameState.combat.attackers) {
+    const attacker = attackingPlayer.units.find(u => u.id === attack.unitId);
+    if (!attacker) continue;
+
+    if (hasKeyword(attacker, KEYWORD.BARRAGE)) {
+      const block = gameState.combat.blocks.find(b => b.attackerId === attack.unitId);
+      if (block) {
+        const blocker = defendingPlayer.units.find(u => u.id === block.blockerId);
+        if (blocker) {
+          let barrageDamage = 1;
+          // Artillery Doctrine bonus
+          for (const tech of attackingPlayer.tech) {
+            if (tech.effect && tech.effect.kind === "BarrageBonus") {
+              barrageDamage += tech.effect.amount;
+            }
+          }
+          dealDamageToUnit(blocker, barrageDamage, attacker);
+          log("warn", `${attacker.name} (Barrage) deals ${barrageDamage} pre-combat damage to ${blocker.name}.`);
+        }
+      }
+    }
+  }
+
+  // Process main combat damage
+  for (const attack of gameState.combat.attackers) {
+    const attacker = attackingPlayer.units.find(u => u.id === attack.unitId);
+    if (!attacker) continue;
+
+    const attackerPower = getUnitAtk(attacker, attackingPlayer);
+    const block = gameState.combat.blocks.find(b => b.attackerId === attack.unitId);
+
+    if (block) {
+      // Blocked - mutual damage
+      const blocker = defendingPlayer.units.find(u => u.id === block.blockerId);
+      if (blocker) {
+        const blockerPower = getUnitAtk(blocker, defendingPlayer);
+
+        // Attacker damages blocker
+        const damageDealt = dealDamageToUnit(blocker, attackerPower, attacker);
+        log("sys", `${attacker.name} deals ${damageDealt} damage to ${blocker.name}.`);
+
+        // Blocker damages attacker
+        const blockerDamage = dealDamageToUnit(attacker, blockerPower, blocker);
+        log("sys", `${blocker.name} deals ${blockerDamage} damage to ${attacker.name}.`);
+
+        // Burn - excess damage to morale
+        if (hasKeyword(attacker, KEYWORD.BURN)) {
+          const blockerDef = getUnitDef(blocker, defendingPlayer);
+          const excess = Math.max(0, attackerPower - blockerDef);
+          if (excess > 0) {
+            dealMoraleDamage(1 - gameState.activePlayer, excess);
+            log("bad", `${attacker.name} (Burn) deals ${excess} excess damage to ${defendingPlayer.name}'s Morale.`);
+          }
+        }
+
+        // Gas Troopers extra damage
+        if (attacker.onHitUnitExtra) {
+          dealDamageToUnit(blocker, attacker.onHitUnitExtra, attacker);
+          log("warn", `${attacker.name} deals ${attacker.onHitUnitExtra} extra damage.`);
+        }
+      }
+    } else {
+      // Unblocked - damage to target
+      if (attack.target === "Morale") {
+        dealMoraleDamage(1 - gameState.activePlayer, attackerPower);
+        log("bad", `${attacker.name} deals ${attackerPower} damage to ${defendingPlayer.name}'s Morale.`);
+
+        // On-hit morale triggers
+        if (attacker.onHitMorale === "Loot1") {
+          if (attackingPlayer.deck.length > 0) {
+            drawCard(gameState.activePlayer);
+            if (attackingPlayer.hand.length > 0) {
+              const discarded = attackingPlayer.hand.pop();
+              attackingPlayer.discard.push(discarded);
+              log("sys", `${attackingPlayer.name} loots 1.`);
+            }
+          }
+        }
+      } else if (attack.target === "Leader") {
+        if (defendingPlayer.leaderZone) {
+          defendingPlayer.leaderZone.counters -= attackerPower;
+          log("warn", `${attacker.name} removes ${attackerPower} counters from ${defendingPlayer.leaderZone.name}.`);
+        } else {
+          dealMoraleDamage(1 - gameState.activePlayer, attackerPower);
+          log("bad", `No leader - ${attacker.name} deals ${attackerPower} to Morale instead.`);
+        }
+      }
+    }
+  }
+
+  // Check for destroyed units
+  checkDestroyedUnits();
+
+  // Check leader zone
+  for (let pi = 0; pi < 2; pi++) {
+    const player = gameState.players[pi];
+    if (player.leaderZone && player.leaderZone.counters <= 0) {
+      log("bad", `${player.name}'s ${player.leaderZone.name} is destroyed!`);
+      player.discard.push(player.leaderZone);
+      player.leaderZone = null;
+    }
+  }
+
+  // Clear combat state
+  gameState.combat.attackers = [];
+  gameState.combat.blocks = [];
+
+  checkWinCondition();
+}
+
+function dealDamageToUnit(unit, amount, source) {
+  const armor = getArmorValue(unit);
+  const finalDamage = Math.max(0, amount - armor);
+  unit.damage += finalDamage;
+  return finalDamage;
+}
+
+function dealMoraleDamage(playerIndex, amount) {
+  const player = gameState.players[playerIndex];
+
+  // Check for prevention (Air Command Chief)
+  if (player.preventMoraleDamageThisTurn > 0) {
+    const prevented = Math.min(amount, player.preventMoraleDamageThisTurn);
+    amount -= prevented;
+    player.preventMoraleDamageThisTurn -= prevented;
+    if (prevented > 0) {
+      log("good", `${player.name} prevents ${prevented} morale damage.`);
+    }
+  }
+
+  player.morale -= amount;
+}
+
+function checkDestroyedUnits() {
+  for (let pi = 0; pi < 2; pi++) {
+    const player = gameState.players[pi];
+    const opponent = gameState.players[1 - pi];
+    const survivors = [];
+
+    for (const unit of player.units) {
+      const def = getUnitDef(unit, player);
+      if (unit.damage >= def) {
+        // Destroyed
+        log("bad", `${player.name}'s ${unit.name} is destroyed.`);
+        player.discard.push(unit);
+
+        // Mortuary Detail trigger
+        for (const ally of player.units) {
+          if (ally.name === "Mortuary Detail" && !player.perTurnFlags.mortuaryUsed) {
+            player.morale += 1;
+            player.perTurnFlags.mortuaryUsed = true;
+            log("good", `${player.name} gains 1 Morale (Mortuary Detail).`);
+          }
+        }
+
+        // Field Marshal trigger
+        for (const ally of player.units) {
+          if (ally.onAnyOwnDies === "EnemyLosesMorale1" && !player.perTurnFlags.fieldMarshalUsed) {
+            opponent.morale -= 1;
+            player.perTurnFlags.fieldMarshalUsed = true;
+            log("bad", `${opponent.name} loses 1 Morale (Field Marshal of Attrition).`);
+          }
+        }
+
+        // Occupation Regime trigger
+        for (const tech of opponent.tech) {
+          if (tech.effect && tech.effect.kind === "EnemyUnitDiesMoraleLoss" && !opponent.perTurnFlags.occupationUsed) {
+            player.morale -= 1;
+            opponent.perTurnFlags.occupationUsed = true;
+            log("bad", `${player.name} loses 1 Morale (Occupation Regime).`);
+          }
+        }
+      } else {
+        survivors.push(unit);
+      }
+    }
+
+    player.units = survivors;
+  }
+}
+
+function checkWinCondition() {
+  for (let pi = 0; pi < 2; pi++) {
+    if (gameState.players[pi].morale <= 0) {
+      gameState.gameOver = true;
+      gameState.winner = 1 - pi;
+      log("good", `=== GAME OVER === ${gameState.players[1 - pi].name} WINS!`);
+    }
+  }
+}
+
+// ============================================================================
+// 7. EFFECT RESOLUTION SYSTEM
+// ============================================================================
+
+function resolveEffect(casterIndex, card, targetInfo) {
+  const caster = gameState.players[casterIndex];
+  const opponent = gameState.players[1 - casterIndex];
+  const effect = card.effect;
+
+  if (!effect) return;
+
+  switch (effect.kind) {
+    case "DealDamage": {
+      if (targetInfo && targetInfo.type === "unit") {
+        const targetUnit = findUnitById(targetInfo.playerId, targetInfo.unitId);
+        if (targetUnit) {
+          const dmg = dealDamageToUnit(targetUnit, effect.amount, card);
+          log("warn", `${card.name} deals ${dmg} damage to ${targetUnit.name}.`);
+          checkDestroyedUnits();
+        }
+      } else if (targetInfo && targetInfo.type === "leader") {
+        const targetPlayer = gameState.players[targetInfo.playerId];
+        if (targetPlayer.leaderZone) {
+          targetPlayer.leaderZone.counters -= effect.amount;
+          log("warn", `${card.name} removes ${effect.amount} counters from ${targetPlayer.leaderZone.name}.`);
+        }
+      }
+      break;
+    }
+
+    case "DestroySmall": {
+      if (targetInfo && targetInfo.type === "unit") {
+        const targetUnit = findUnitById(targetInfo.playerId, targetInfo.unitId);
+        if (targetUnit) {
+          const costValue = getTotalCostValue(targetUnit.cost);
+          if (costValue <= effect.maxCost) {
+            destroyUnit(targetInfo.playerId, targetInfo.unitId);
+            log("bad", `${card.name} destroys ${targetUnit.name}.`);
+          } else {
+            log("warn", `${targetUnit.name} costs too much to destroy with ${card.name}.`);
+          }
+        }
+      }
+      break;
+    }
+
+    case "DestroyExhausted": {
+      if (targetInfo && targetInfo.type === "unit") {
+        const targetUnit = findUnitById(targetInfo.playerId, targetInfo.unitId);
+        if (targetUnit && targetUnit.exhausted) {
+          destroyUnit(targetInfo.playerId, targetInfo.unitId);
+          log("bad", `${card.name} destroys exhausted ${targetUnit.name}.`);
+        } else {
+          log("warn", "Target must be exhausted.");
+        }
+      }
+      break;
+    }
+
+    case "DamageUnitAndMorale": {
+      if (targetInfo && targetInfo.type === "unit") {
+        const targetUnit = findUnitById(targetInfo.playerId, targetInfo.unitId);
+        if (targetUnit) {
+          dealDamageToUnit(targetUnit, effect.unitDamage, card);
+          log("warn", `${card.name} deals ${effect.unitDamage} damage to ${targetUnit.name}.`);
+          checkDestroyedUnits();
+        }
+      }
+      dealMoraleDamage(1 - casterIndex, effect.moraleDamage);
+      log("bad", `${card.name} deals ${effect.moraleDamage} to ${opponent.name}'s Morale.`);
+      break;
+    }
+
+    case "DamageAllUnits": {
+      for (let pi = 0; pi < 2; pi++) {
+        for (const unit of gameState.players[pi].units) {
+          dealDamageToUnit(unit, effect.amount, card);
+        }
+      }
+      log("warn", `${card.name} deals ${effect.amount} damage to ALL units.`);
+      checkDestroyedUnits();
+      break;
+    }
+
+    case "GainMorale": {
+      caster.morale += effect.amount;
+      log("good", `${caster.name} gains ${effect.amount} Morale.`);
+      break;
+    }
+
+    case "Loot": {
+      for (let i = 0; i < effect.draw; i++) {
+        drawCard(casterIndex);
+      }
+      for (let i = 0; i < effect.discard && caster.hand.length > 0; i++) {
+        const discarded = caster.hand.pop();
+        caster.discard.push(discarded);
+      }
+      log("sys", `${caster.name} draws ${effect.draw}, discards ${effect.discard}.`);
+      break;
+    }
+
+    case "BounceOwnUnitDraw1": {
+      if (targetInfo && targetInfo.type === "unit" && targetInfo.playerId === casterIndex) {
+        const idx = caster.units.findIndex(u => u.id === targetInfo.unitId);
+        if (idx !== -1) {
+          const unit = caster.units.splice(idx, 1)[0];
+          unit.damage = 0;
+          unit.exhausted = false;
+          unit.tempEffects = {};
+          caster.hand.push(unit);
+          drawCard(casterIndex);
+          log("good", `${caster.name} returns ${unit.name} to hand and draws 1.`);
+        }
+      }
+      break;
+    }
+
+    case "TutorResource": {
+      const idx = caster.deck.findIndex(c => c.type === TYPE.RESOURCE);
+      if (idx !== -1) {
+        const res = caster.deck.splice(idx, 1)[0];
+        caster.hand.push(res);
+        log("good", `${caster.name} searches for ${res.name}.`);
+      }
+      break;
+    }
+
+    case "ReadyUnit": {
+      if (targetInfo && targetInfo.type === "unit" && targetInfo.playerId === casterIndex) {
+        const unit = findUnitById(casterIndex, targetInfo.unitId);
+        if (unit) {
+          unit.exhausted = false;
+          log("good", `${unit.name} is readied.`);
+        }
+      }
+      break;
+    }
+
+    case "BuffUnit": {
+      if (targetInfo && targetInfo.type === "unit" && targetInfo.playerId === casterIndex) {
+        const unit = findUnitById(casterIndex, targetInfo.unitId);
+        if (unit) {
+          if (effect.def) unit.tempEffects.defBonus = (unit.tempEffects.defBonus || 0) + effect.def;
+          if (effect.addKeyword) {
+            if (!unit.keywords) unit.keywords = [];
+            unit.keywords.push(effect.addKeyword);
+          }
+          log("good", `${unit.name} gains buffs.`);
+        }
+      }
+      break;
+    }
+
+    case "PreventDestroyOnce": {
+      if (targetInfo && targetInfo.type === "unit" && targetInfo.playerId === casterIndex) {
+        const unit = findUnitById(casterIndex, targetInfo.unitId);
+        if (unit) {
+          unit.tempEffects.preventDestroy = true;
+          log("good", `${unit.name} will survive destruction once.`);
+        }
+      }
+      break;
+    }
+
+    case "TempArmor": {
+      if (targetInfo && targetInfo.type === "unit" && targetInfo.playerId === casterIndex) {
+        const unit = findUnitById(casterIndex, targetInfo.unitId);
+        if (unit) {
+          unit.tempEffects.tempArmor = (unit.tempEffects.tempArmor || 0) + effect.armor;
+          log("good", `${unit.name} gains Armor ${effect.armor} until end of turn.`);
+        }
+      }
+      break;
+    }
+
+    case "DamageUnit": {
+      if (targetInfo && targetInfo.type === "unit") {
+        const unit = findUnitById(targetInfo.playerId, targetInfo.unitId);
+        if (unit) {
+          dealDamageToUnit(unit, effect.amount, card);
+          log("warn", `${card.name} deals ${effect.amount} damage to ${unit.name}.`);
+          checkDestroyedUnits();
+        }
+      }
+      break;
+    }
+
+    case "DamageAirborne": {
+      for (const unit of opponent.units) {
+        if (hasKeyword(unit, KEYWORD.AIRBORNE)) {
+          dealDamageToUnit(unit, effect.amount, card);
+          log("warn", `${card.name} deals ${effect.amount} to ${unit.name}.`);
+        }
+      }
+      checkDestroyedUnits();
+      break;
+    }
+
+    default:
+      log("sys", `Effect ${effect.kind} not fully implemented.`);
+  }
+
+  checkWinCondition();
+}
+
+function findUnitById(playerIndex, unitId) {
+  return gameState.players[playerIndex].units.find(u => u.id === unitId);
+}
+
+function destroyUnit(playerIndex, unitId) {
+  const player = gameState.players[playerIndex];
+  const idx = player.units.findIndex(u => u.id === unitId);
+  if (idx !== -1) {
+    const unit = player.units.splice(idx, 1)[0];
+    player.discard.push(unit);
+    return unit;
+  }
+  return null;
+}
+
+// ============================================================================
+// 7B. AUTO-ADVANCE SYSTEM
+// ============================================================================
+
+/**
+ * Checks if the human player (player 0) can take any meaningful action.
+ * Returns true if the player has at least one valid action available.
+ */
+function canPlayerAct() {
+  if (gameState.gameOver) return false;
+
+  const phase = gameState.currentPhase;
+  const inWindow = gameState.responseWindow === "A" || gameState.responseWindow === "B";
+
+  // During response windows, human can respond regardless of active player
+  if (inWindow) {
+    return canPlayAnyQRO(0);
+  }
+
+  // During Declare Blockers phase when AI is attacking, human can block
+  if (phase === PHASE.COMBAT_DECLARE_BLOCKERS && gameState.activePlayer === 1) {
+    return hasAvailableBlockers(0);
+  }
+
+  // For all other phases, human must be the active player
+  if (gameState.activePlayer !== 0) return false;
+
+  // During main phases
+  if (phase === PHASE.MAIN1 || phase === PHASE.MAIN2) {
+    // Can play a resource?
+    if (canPlayAnyResource(0)) return true;
+    // Can play any card from hand?
+    if (canPlayAnyCardFromHand(0)) return true;
+    // Could add ability activation check here in the future
+    return false;
+  }
+
+  // During Declare Attackers phase
+  if (phase === PHASE.COMBAT_DECLARE_ATTACKERS) {
+    return hasAvailableAttackers(0);
+  }
+
+  // For other phases (Ready, Draw, Damage, End), player cannot act - auto advance
+  return false;
+}
+
+/**
+ * Checks if player can play any resource from hand.
+ */
+function canPlayAnyResource(playerIndex) {
+  const player = gameState.players[playerIndex];
+  const phase = gameState.currentPhase;
+
+  if (phase !== PHASE.MAIN1 && phase !== PHASE.MAIN2) return false;
+  if (gameState.activePlayer !== playerIndex) return false;
+
+  const allowedPlays = 1 + (player.extraResourcePlays || 0);
+  const alreadyPlayed = player.resourcePlayedThisTurn || 0;
+
+  if (alreadyPlayed >= allowedPlays) return false;
+
+  // Check if there's a resource in hand
+  return player.hand.some(c => c.type === TYPE.RESOURCE);
+}
+
+/**
+ * Checks if player can afford to play any card from hand (excluding resources).
+ */
+function canPlayAnyCardFromHand(playerIndex) {
+  const player = gameState.players[playerIndex];
+  const phase = gameState.currentPhase;
+
+  if (phase !== PHASE.MAIN1 && phase !== PHASE.MAIN2) return false;
+  if (gameState.activePlayer !== playerIndex) return false;
+
+  for (const card of player.hand) {
+    if (card.type === TYPE.RESOURCE) continue; // Resources checked separately
+    if (canPlayCard(playerIndex, card)) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Checks if player can afford any QRO in hand (for response windows).
+ */
+function canPlayAnyQRO(playerIndex) {
+  const player = gameState.players[playerIndex];
+
+  for (const card of player.hand) {
+    if (card.type === TYPE.QRO && canAfford(playerIndex, card.cost)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Checks if player has any units that can attack.
+ */
+function hasAvailableAttackers(playerIndex) {
+  const player = gameState.players[playerIndex];
+
+  for (const unit of player.units) {
+    // Skip if already declared as attacker
+    if (gameState.combat.attackers.some(a => a.unitId === unit.id)) continue;
+    // Can attack if not exhausted and not summoning sick
+    if (!unit.exhausted && !unit.summoningSick) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Checks if player has any units that can block (when defending).
+ */
+function hasAvailableBlockers(playerIndex) {
+  const player = gameState.players[playerIndex];
+
+  // If no attackers, no need to block
+  if (gameState.combat.attackers.length === 0) return false;
+
+  for (const unit of player.units) {
+    // Skip if already blocking
+    if (gameState.combat.blocks.some(b => b.blockerId === unit.id)) continue;
+    // Skip if suppressed
+    if (unit.tempEffects.suppressed) continue;
+    // Check if can block any attacker
+    for (const attack of gameState.combat.attackers) {
+      const attacker = gameState.players[1 - playerIndex].units.find(u => u.id === attack.unitId);
+      if (!attacker) continue;
+
+      // Check airborne restriction
+      if (hasKeyword(attacker, KEYWORD.AIRBORNE)) {
+        if (!hasKeyword(unit, KEYWORD.AIRBORNE) && !hasKeyword(unit, KEYWORD.ANTIAIR)) {
+          continue;
+        }
+      }
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Check if auto-advance should trigger and schedule it if needed.
+ * Call this after any player action and at phase transitions.
+ */
+function checkAutoAdvance() {
+  if (!autoAdvanceEnabled) return;
+  if (gameState.gameOver) return;
+
+  const phase = gameState.currentPhase;
+  const inWindow = gameState.responseWindow === "A" || gameState.responseWindow === "B";
+
+  // Don't auto-advance during non-actionable phases that will naturally advance
+  if (phase === PHASE.READY || phase === PHASE.DRAW || phase === PHASE.COMBAT_DAMAGE || phase === PHASE.END) {
+    return; // These phases auto-advance anyway
+  }
+
+  // Special case: During AI's turn, only check during blocker phase or response windows
+  if (gameState.activePlayer === 1) {
+    // Human can only act during response windows or blocker declaration when AI attacks
+    if (!inWindow && phase !== PHASE.COMBAT_DECLARE_BLOCKERS) {
+      return; // AI handles its own advancement for other phases
+    }
+  }
+
+  // Check if player can act
+  if (!canPlayerAct()) {
+    // Log the auto-advance
+    if (inWindow) {
+      log("muted", "No plays available - passing priority...");
+      setTimeout(() => {
+        if (gameState && !gameState.gameOver) {
+          passPriority();
+        }
+      }, AUTO_ADVANCE_DELAY);
+    } else if (phase === PHASE.COMBAT_DECLARE_BLOCKERS && gameState.activePlayer === 1) {
+      // Human has no blockers available when AI attacks
+      log("muted", "No blockers available - advancing...");
+      setTimeout(() => {
+        if (gameState && !gameState.gameOver) {
+          advancePhase();
+        }
+      }, AUTO_ADVANCE_DELAY);
+    } else if (gameState.activePlayer === 0) {
+      // Human's turn, no actions available
+      log("muted", "No plays available - advancing...");
+      setTimeout(() => {
+        if (gameState && !gameState.gameOver && gameState.activePlayer === 0) {
+          advancePhase();
+        }
+      }, AUTO_ADVANCE_DELAY);
+    }
+  }
+}
+
+// ============================================================================
+// 8. AI LOGIC
+// ============================================================================
+
+function aiTakeTurn() {
+  const ai = gameState.players[1];
+  const human = gameState.players[0];
+  const phase = gameState.currentPhase;
+
+  if (phase === PHASE.MAIN1 || phase === PHASE.MAIN2) {
+    aiPlayMainPhase();
+  } else if (phase === PHASE.COMBAT_DECLARE_ATTACKERS) {
+    aiDeclareAttackers();
+  } else if (phase === PHASE.COMBAT_DECLARE_BLOCKERS && gameState.activePlayer === 0) {
+    aiDeclareBlockers();
+  }
+}
+
+function aiPlayMainPhase() {
+  const ai = gameState.players[1];
+
+  // Play a resource if possible
+  const resourceInHand = ai.hand.find(c => c.type === TYPE.RESOURCE);
+  if (resourceInHand && !ai.resourcePlayedThisTurn) {
+    playCard(1, resourceInHand.id);
+  }
+
+  // Play units (prioritize by cost, highest affordable)
+  const playableUnits = ai.hand
+    .filter(c => c.type === TYPE.UNIT && canAfford(1, c.cost))
+    .sort((a, b) => getTotalCostValue(b.cost) - getTotalCostValue(a.cost));
+
+  for (const unit of playableUnits) {
+    if (canAfford(1, unit.cost)) {
+      // Leadership: prefer field mode for simplicity
+      playCard(1, unit.id);
+    }
+  }
+
+  // Play tech if affordable
+  const playableTech = ai.hand.filter(c => c.type === TYPE.TECH && canAfford(1, c.cost));
+  for (const tech of playableTech) {
+    if (canAfford(1, tech.cost)) {
+      playCard(1, tech.id);
+    }
+  }
+}
+
+function aiDeclareAttackers() {
+  const ai = gameState.players[1];
+  const human = gameState.players[0];
+
+  // Simple heuristic: attack with all eligible units if we have more power
+  // Units must not be exhausted AND must not have summoning sickness
+  let aiPower = 0;
+  let humanBlockPower = 0;
+
+  for (const unit of ai.units) {
+    if (!unit.exhausted && !unit.summoningSick) {
+      aiPower += getUnitAtk(unit, ai);
+    }
+  }
+
+  for (const unit of human.units) {
+    humanBlockPower += getUnitAtk(unit, human);
+  }
+
+  // Attack if we have advantage or if human has no blockers
+  const shouldAttack = aiPower > humanBlockPower || human.units.length === 0;
+
+  if (shouldAttack) {
+    for (const unit of ai.units) {
+      // Only attack with units that can actually attack (not exhausted, not summoning sick)
+      if (!unit.exhausted && !unit.summoningSick) {
+        declareAttacker(unit.id, "Morale");
+      }
+    }
+  }
+}
+
+function aiDeclareBlockers() {
+  const ai = gameState.players[1];
+  const human = gameState.players[0];
+
+  // Block to minimize damage
+  const availableBlockers = ai.units.filter(u => !u.tempEffects.suppressed);
+
+  for (const attack of gameState.combat.attackers) {
+    if (availableBlockers.length === 0) break;
+
+    const attacker = human.units.find(u => u.id === attack.unitId);
+    if (!attacker) continue;
+
+    // Find a blocker that can survive or trade favorably
+    let bestBlocker = null;
+    let bestScore = -Infinity;
+
+    for (const blocker of availableBlockers) {
+      // Check if can block (airborne check)
+      if (hasKeyword(attacker, KEYWORD.AIRBORNE)) {
+        if (!hasKeyword(blocker, KEYWORD.AIRBORNE) && !hasKeyword(blocker, KEYWORD.ANTIAIR)) {
+          continue;
+        }
+      }
+
+      const blockerDef = getUnitDef(blocker, ai);
+      const blockerAtk = getUnitAtk(blocker, ai);
+      const attackerAtk = getUnitAtk(attacker, human);
+      const attackerDef = getUnitDef(attacker, human);
+
+      // Score: positive if blocker survives or kills attacker
+      let score = 0;
+      if (blockerDef > attackerAtk) score += 2; // Blocker survives
+      if (blockerAtk >= attackerDef) score += 3; // Blocker kills attacker
+      score -= (getTotalCostValue(blocker.cost) || 1); // Prefer cheaper blockers
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestBlocker = blocker;
+      }
+    }
+
+    if (bestBlocker && bestScore > -2) {
+      declareBlocker(bestBlocker.id, attack.unitId);
+      availableBlockers.splice(availableBlockers.indexOf(bestBlocker), 1);
+    }
+  }
+}
+
+function aiRespondWindow() {
+  const ai = gameState.players[1];
+  const human = gameState.players[0];
+
+  // Look for removal QROs to use
+  const qros = ai.hand.filter(c => c.type === TYPE.QRO && canAfford(1, c.cost));
+
+  for (const qro of qros) {
+    if (qro.effect && qro.effect.kind === "DealDamage" && human.units.length > 0) {
+      // Target the strongest unit
+      const target = human.units.reduce((best, u) => {
+        return (getUnitAtk(u, human) > getUnitAtk(best, human)) ? u : best;
+      }, human.units[0]);
+
+      if (target && target.def <= qro.effect.amount) {
+        playCard(1, qro.id, { target: { type: "unit", playerId: 0, unitId: target.id } });
+        return true;
+      }
+    }
+
+    if (qro.effect && qro.effect.kind === "DestroyExhausted") {
+      const exhaustedTarget = human.units.find(u => u.exhausted);
+      if (exhaustedTarget) {
+        playCard(1, qro.id, { target: { type: "unit", playerId: 0, unitId: exhaustedTarget.id } });
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+// ============================================================================
+// 9. UI/RENDER SYSTEM
+// ============================================================================
+
+function render() {
+  if (!gameState) return;
+
+  // Update phase/turn display
+  document.getElementById("phaseLbl").textContent = gameState.currentPhase;
+  document.getElementById("windowLbl").textContent = gameState.responseWindow || "---";
+  document.getElementById("turnLbl").textContent = gameState.turn;
+  document.getElementById("activeLbl").textContent = gameState.players[gameState.activePlayer].name;
+
+  // Update player stats
+  for (let pi = 0; pi < 2; pi++) {
+    const p = gameState.players[pi];
+    document.getElementById(`p${pi}Morale`).textContent = p.morale;
+    document.getElementById(`p${pi}HandN`).textContent = p.hand.length;
+    document.getElementById(`p${pi}DeckN`).textContent = p.deck.length;
+  }
+
+  // Update supply display for human
+  const supply = calculateAvailableSupply(0);
+  let supplyText = "";
+  for (const color of COLORS) {
+    if (supply.pips[color] > 0) supplyText += `${color}:${supply.pips[color]} `;
+  }
+  if (supply.generic > 0) supplyText += `Any:${supply.generic}`;
+  document.getElementById("p0Supply").textContent = supplyText || "0";
+
+  // Render zones
+  renderHand(0);
+  renderUnits(0);
+  renderUnits(1);
+  renderResources(0);
+  renderResources(1);
+  renderLeaderZone(0);
+  renderLeaderZone(1);
+
+  // Update button states
+  updateButtons();
+}
+
+function renderHand(playerIndex) {
+  const container = document.getElementById(`p${playerIndex}Hand`);
+  container.innerHTML = "";
+
+  const player = gameState.players[playerIndex];
+
+  for (const card of player.hand) {
+    const el = createCardElement(card, playerIndex, "hand");
+    container.appendChild(el);
+  }
+}
+
+function renderUnits(playerIndex) {
+  const container = document.getElementById(`p${playerIndex}Units`);
+  container.innerHTML = "";
+
+  const player = gameState.players[playerIndex];
+
+  for (const unit of player.units) {
+    const el = createCardElement(unit, playerIndex, "battlefield");
+
+    // Mark summoning sick (but not if also exhausted - exhausted takes priority for display)
+    if (unit.summoningSick && !unit.exhausted) {
+      el.classList.add("summoning-sick");
+    }
+
+    // Mark attacking/blocking
+    if (gameState.combat.attackers.some(a => a.unitId === unit.id)) {
+      el.classList.add("attacking");
+    }
+    if (gameState.combat.blocks.some(b => b.blockerId === unit.id)) {
+      el.classList.add("blocking");
+    }
+
+    container.appendChild(el);
+  }
+}
+
+function renderResources(playerIndex) {
+  const container = document.getElementById(`p${playerIndex}ResZone`);
+  container.innerHTML = "";
+
+  const player = gameState.players[playerIndex];
+
+  for (const res of player.resources) {
+    const el = document.createElement("div");
+    el.className = "card" + (res.exhausted ? " exhausted" : "");
+    el.style.width = "100px";
+
+    const colorClass = res.colors.length > 0 ? res.colors[0].toLowerCase() : "";
+    const iconHtml = getCardTypeIcon(res);
+    const iconColorClass = colorClass ? `icon-${colorClass}` : "";
+
+    el.innerHTML = `
+      <div class="card-type-icon ${iconColorClass}" title="${res.type}">${iconHtml}</div>
+      <div class="name">${res.name}</div>
+      <div class="meta">
+        <span class="chip ${colorClass}">${res.produces.join("/")}</span>
+      </div>
+    `;
+
+    // Hover/click handlers for card detail panel
+    el.onmouseenter = () => showCardDetail(res, playerIndex);
+    el.onclick = () => showCardDetail(res, playerIndex);
+    el.style.cursor = "pointer";
+
+    container.appendChild(el);
+  }
+}
+
+function renderLeaderZone(playerIndex) {
+  const container = document.getElementById(`p${playerIndex}LeaderZone`);
+  container.innerHTML = "";
+
+  const player = gameState.players[playerIndex];
+
+  if (player.leaderZone) {
+    const leader = player.leaderZone;
+    const el = document.createElement("div");
+    el.className = "card";
+
+    const colorClass = leader.colors.length > 0 ? leader.colors[0].toLowerCase() : "";
+    const iconHtml = CARD_TYPE_ICONS["Leadership"];
+    const iconColorClass = colorClass ? `icon-${colorClass}` : "";
+
+    el.innerHTML = `
+      <div class="card-type-icon ${iconColorClass}" title="Leadership">${iconHtml}</div>
+      <div class="name">${leader.name}</div>
+      <div class="meta">
+        <span class="chip ${colorClass}">Leader</span>
+        <span class="chip">Counters: ${leader.counters}</span>
+      </div>
+    `;
+
+    // Hover/click handlers for card detail panel
+    el.onmouseenter = () => showCardDetail(leader, playerIndex);
+    el.onclick = () => showCardDetail(leader, playerIndex);
+    el.style.cursor = "pointer";
+
+    container.appendChild(el);
+  }
+}
+
+function createCardElement(card, playerIndex, zone) {
+  const el = document.createElement("div");
+  el.className = "card";
+  if (card.exhausted) el.classList.add("exhausted");
+
+  const colorClass = card.colors && card.colors.length > 0 ? card.colors[0].toLowerCase() : "";
+
+  let statsHtml = "";
+  if (card.type === TYPE.UNIT) {
+    const player = gameState.players[playerIndex];
+    const atk = zone === "battlefield" ? getUnitAtk(card, player) : card.atk;
+    const def = zone === "battlefield" ? getUnitDef(card, player) : card.def;
+    const dmgText = card.damage > 0 ? ` (${card.damage} dmg)` : "";
+    statsHtml = `<div class="stats"><span class="power">${atk}/${def}${dmgText}</span></div>`;
+  }
+
+  const costText = card.cost || "";
+  const keywordsText = card.keywords ? card.keywords.join(", ") : "";
+  const leaderTag = card.leadership ? " [Leader]" : "";
+  const iconHtml = getCardTypeIcon(card);
+  const iconColorClass = colorClass ? `icon-${colorClass}` : "";
+
+  el.innerHTML = `
+    <div class="card-type-icon ${iconColorClass}" title="${card.type}">${iconHtml}</div>
+    <div class="name">${card.name}${leaderTag}</div>
+    <div class="meta">
+      <span class="chip ${colorClass}">${card.type}</span>
+      ${costText ? `<span class="chip">${costText}</span>` : ""}
+    </div>
+    <div class="text">${keywordsText}</div>
+    ${statsHtml}
+  `;
+
+  // Hover handlers for card detail panel
+  el.onmouseenter = () => showCardDetail(card, playerIndex);
+
+  // Click handlers
+  if (zone === "hand" && playerIndex === 0) {
+    el.onclick = () => {
+      showCardDetail(card, playerIndex); // Also show on click
+      handleCardClick(card, playerIndex, zone);
+    };
+    el.style.cursor = "pointer";
+  } else if (zone === "battlefield") {
+    el.onclick = () => {
+      showCardDetail(card, playerIndex); // Also show on click
+      handleBattlefieldClick(card, playerIndex);
+    };
+    el.style.cursor = "pointer";
+  } else {
+    // For other zones, just show detail on click
+    el.onclick = () => showCardDetail(card, playerIndex);
+    el.style.cursor = "pointer";
+  }
+
+  return el;
+}
+
+function updateButtons() {
+  const btnNext = document.getElementById("btnNext");
+  const btnPass = document.getElementById("btnPass");
+
+  if (gameState.gameOver) {
+    btnNext.disabled = true;
+    btnPass.disabled = true;
+    return;
+  }
+
+  const isHumanTurn = gameState.activePlayer === 0;
+  const inWindow = gameState.responseWindow === "A" || gameState.responseWindow === "B";
+  const isBlockerPhaseForHuman = gameState.currentPhase === PHASE.COMBAT_DECLARE_BLOCKERS && gameState.activePlayer === 1;
+
+  // Human can click Next during their turn (not in window) OR during blocker phase when AI attacks
+  btnNext.disabled = inWindow || (!isHumanTurn && !isBlockerPhaseForHuman);
+  btnPass.disabled = !inWindow;
+}
+
+// ============================================================================
+// 9B. CARD DETAIL PANEL SYSTEM
+// ============================================================================
+
+const KEYWORD_EXPLANATIONS = {
+  "Armor": "Reduces incoming damage by the specified amount (minimum 0 damage taken).",
+  "Airborne": "Can only be blocked by units with Anti-Air. Bypasses ground defenses.",
+  "Anti-Air": "Can block Airborne units. Essential for defending against air attacks.",
+  "Barrage": "Deals damage to blocker before regular combat damage is dealt.",
+  "Burn": "Excess damage beyond the blocker's defense is dealt to enemy morale.",
+  "Ambush": "Can attack the turn it enters play, ignoring summoning sickness.",
+  "Logistics": "Provides temporary supply during your main phases each turn.",
+  "Camouflage": "With Night Raids technology, gets +ATK. Harder to target.",
+  "Suppress": "Exhausts (taps) target unit, preventing it from blocking or attacking.",
+  "Entrench": "Takes reduced damage while untapped. Better defensive positioning."
+};
+
+function showCardDetail(card, playerIndex) {
+  const panel = document.getElementById("cardDetailPanel");
+  const nameEl = document.getElementById("detailCardName");
+  const contentEl = document.getElementById("detailContent");
+
+  if (!card) {
+    nameEl.textContent = "Card Details";
+    contentEl.innerHTML = '<div class="empty-hint">Hover over or click on a card to see its details.</div>';
+    return;
+  }
+
+  nameEl.textContent = card.name;
+
+  let html = "";
+
+  // Card Type and Cost row
+  html += '<div class="detail-row">';
+  html += `<span class="detail-label">Type:</span>`;
+  html += `<span class="detail-value">${card.type}${card.subtype ? " - " + card.subtype : ""}${card.leadership ? " (Leader)" : ""}</span>`;
+  html += '</div>';
+
+  if (card.cost) {
+    html += '<div class="detail-row">';
+    html += `<span class="detail-label">Cost:</span>`;
+    html += `<span class="detail-value">${card.cost}</span>`;
+    html += '</div>';
+  }
+
+  // Stats for Units
+  if (card.type === TYPE.UNIT) {
+    let atk = card.atk;
+    let def = card.def;
+    // If on battlefield, show modified stats
+    if (playerIndex !== undefined && gameState && gameState.players[playerIndex]) {
+      const player = gameState.players[playerIndex];
+      const onField = player.units.find(u => u.id === card.id);
+      if (onField) {
+        atk = getUnitAtk(card, player);
+        def = getUnitDef(card, player);
+      }
+    }
+    html += '<div class="detail-row">';
+    html += `<span class="detail-label">Stats:</span>`;
+    html += `<span class="detail-value">ATK: ${atk} / DEF: ${def}</span>`;
+    html += '</div>';
+
+    if (card.damage > 0) {
+      html += '<div class="detail-row">';
+      html += `<span class="detail-label">Damage:</span>`;
+      html += `<span class="detail-value" style="color:var(--bad)">${card.damage} damage taken</span>`;
+      html += '</div>';
+    }
+  }
+
+  // Colors
+  if (card.colors && card.colors.length > 0) {
+    const colorNames = card.colors.map(c => COLOR_NAMES[c] || c).join(", ");
+    html += '<div class="detail-row">';
+    html += `<span class="detail-label">Color:</span>`;
+    html += `<span class="detail-value">${colorNames}</span>`;
+    html += '</div>';
+  }
+
+  // Resource produces
+  if (card.type === TYPE.RESOURCE && card.produces) {
+    const producesText = card.produces.map(p => p === "Any" ? "Any Color" : COLOR_NAMES[p] || p).join(" or ");
+    html += '<div class="detail-row">';
+    html += `<span class="detail-label">Produces:</span>`;
+    html += `<span class="detail-value">${producesText}</span>`;
+    html += '</div>';
+    if (card.entersExhausted) {
+      html += '<div class="detail-row">';
+      html += `<span class="detail-value" style="color:var(--warn)">Enters exhausted (cannot be used the turn it is played)</span>`;
+      html += '</div>';
+    }
+  }
+
+  // Keywords with explanations
+  if (card.keywords && card.keywords.length > 0) {
+    html += '<div class="keyword-list">';
+    for (const kw of card.keywords) {
+      const kwName = typeof kw === "string" ? kw : kw;
+      const baseKw = kwName.split(" ")[0]; // Get base keyword without number
+      const explanation = KEYWORD_EXPLANATIONS[baseKw] || KEYWORD_EXPLANATIONS[kwName] || "Special ability.";
+      html += '<div class="keyword-item">';
+      html += `<div class="keyword-name">${kwName}</div>`;
+      html += `<div class="keyword-desc">${explanation}</div>`;
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+
+  // Abilities and effects
+  let abilities = [];
+
+  // On Enter effects
+  if (card.onEnter) {
+    const effectDesc = describeEffect(card.onEnter);
+    abilities.push(`<b>On Enter:</b> ${effectDesc}`);
+  }
+
+  // On Attack effects
+  if (card.onAttack) {
+    const effectDesc = describeEffect(card.onAttack);
+    abilities.push(`<b>On Attack:</b> ${effectDesc}`);
+  }
+
+  // On Hit Morale effects
+  if (card.onHitMorale) {
+    const effectDesc = describeEffect(card.onHitMorale);
+    abilities.push(`<b>On Hit (Morale):</b> ${effectDesc}`);
+  }
+
+  // On Dies effects
+  if (card.onAnyUnitDies) {
+    abilities.push(`<b>When any unit dies:</b> ${describeEffect(card.onAnyUnitDies)}`);
+  }
+  if (card.onAnyOwnDies) {
+    abilities.push(`<b>When your unit dies:</b> ${describeEffect(card.onAnyOwnDies)}`);
+  }
+
+  // Block bonus
+  if (card.blockBonus) {
+    abilities.push(`<b>While Blocking:</b> +${card.blockBonus.def || 0} DEF`);
+  }
+
+  // Team buff
+  if (card.teamBlockBuff) {
+    abilities.push(`<b>Team Block Buff:</b> Other blocking allies get +${card.teamBlockBuff.def || 0} DEF`);
+  }
+
+  // Leader effect
+  if (card.leaderEffect) {
+    const leaderDesc = describeLeaderEffect(card.leaderEffect);
+    abilities.push(`<b>Leadership Ability:</b> ${leaderDesc}`);
+  }
+
+  // QRO/Battle Plan effect
+  if (card.effect) {
+    const effectDesc = describeCardEffect(card.effect);
+    abilities.push(`<b>Effect:</b> ${effectDesc}`);
+  }
+
+  // Once per turn
+  if (card.oncePerTurn) {
+    abilities.push(`<i>(Once per turn)</i>`);
+  }
+
+  if (abilities.length > 0) {
+    html += '<div class="ability-text">';
+    html += abilities.join("<br>");
+    html += '</div>';
+  }
+
+  // Attachments
+  if (card.attachments && card.attachments.length > 0) {
+    html += '<div class="detail-row" style="margin-top:8px">';
+    html += `<span class="detail-label">Attached:</span>`;
+    html += `<span class="detail-value">${card.attachments.map(a => a.name).join(", ")}</span>`;
+    html += '</div>';
+  }
+
+  contentEl.innerHTML = html;
+}
+
+function describeEffect(effectCode) {
+  const descriptions = {
+    "Loot1": "Draw 1 card, then discard 1 card.",
+    "ScryTop": "Look at the top card of your deck.",
+    "SuppressBlocker": "Exhaust a potential blocker.",
+    "SuppressOne": "Exhaust target unit.",
+    "GainMorale1": "Gain 1 morale.",
+    "GainMorale2": "Gain 2 morale.",
+    "EnemyLosesMorale1": "Enemy loses 1 morale.",
+    "RampResourceTapped": "Search your deck for a Resource and put it onto the battlefield exhausted."
+  };
+  return descriptions[effectCode] || effectCode;
+}
+
+function describeLeaderEffect(effect) {
+  if (!effect) return "No effect.";
+  const descriptions = {
+    "ScryOnDraw": "Scry 1 whenever you draw a card.",
+    "EnemyUnitDiesMoraleLoss": `Enemy loses ${effect.amount || 1} morale when their units die.`,
+    "ExtraResourcePlay": "You may play an additional Resource each turn.",
+    "PreventFirstMoraleDamage": `Prevent the first ${effect.amount || 1} morale damage each turn.`,
+    "QRODamageBonus": `Your Quick Reaction Operations deal +${effect.amount || 1} damage.`
+  };
+  return descriptions[effect.kind] || effect.kind;
+}
+
+function describeCardEffect(effect) {
+  if (!effect) return "No effect.";
+  const descriptions = {
+    "Loot": `Draw ${effect.draw || 1} card(s), then discard ${effect.discard || 1} card(s).`,
+    "DealDamage": `Deal ${effect.amount || 0} damage to ${effect.target === "unit" ? "target unit" : effect.target === "unitOrLeader" ? "target unit or leader" : "target"}.`,
+    "DestroySmall": `Destroy target unit with cost ${effect.maxCost || 0} or less.`,
+    "DamageUnitAndMorale": `Deal ${effect.unitDamage || 0} damage to target unit and ${effect.moraleDamage || 0} damage to its controller's morale.`,
+    "TutorResource": "Search your deck for a Resource card and put it into your hand.",
+    "GainMorale": `Gain ${effect.amount || 0} morale.`,
+    "DestroyExhausted": "Destroy target exhausted unit.",
+    "BounceOwnUnitDraw1": "Return one of your units to your hand, then draw a card.",
+    "DamageAllUnits": `Deal ${effect.amount || 0} damage to all units.`,
+    "CounterNextQRO": "Counter the next Quick Reaction Operation played this turn.",
+    "ReadyUnit": "Untap target unit.",
+    "BuffUnit": `Target unit gets +0/+${effect.def || 0}${effect.addKeyword ? " and gains " + effect.addKeyword : ""}.`,
+    "PreventDestroyOnce": "Target unit cannot be destroyed this turn.",
+    "AddCounters": `Put ${effect.amount || 0} +1/+1 counters on target unit.`,
+    "TempArmor": `Target unit gains Armor ${effect.armor || 0} until end of turn.`,
+    "DamageAirborne": `Deal ${effect.amount || 0} damage to all Airborne units.`,
+    "PreventDamageGainMorale": `Prevent the next ${effect.prevent || 0} damage to target and gain ${effect.morale || 0} morale.`,
+    "DamageUnit": `Deal ${effect.amount || 0} damage to target unit.`,
+    "DamageAndNoBlock": `Deal ${effect.amount || 0} damage to target unit. It cannot block this turn.`,
+    "OppResourcesETBTapped": "Opponent's Resources enter the battlefield exhausted.",
+    "ScryOnDraw": "Scry 1 whenever you draw a card.",
+    "CamoUnitsBonus": `Units with Camouflage get +${effect.atk || 0} ATK.`,
+    "LogisticsAura": `All your units have Logistics ${effect.amount || 1}.`,
+    "DrawOnResourcePlay": "Draw a card whenever you play a Resource.",
+    "AirborneBonus": `Airborne units get +${effect.atk || 0} ATK.`,
+    "BarrageBonus": `Barrage deals +${effect.amount || 0} damage.`,
+    "Attach": describeAttachEffect(effect)
+  };
+  return descriptions[effect.kind] || JSON.stringify(effect);
+}
+
+function describeAttachEffect(effect) {
+  let parts = [];
+  if (effect.grant && effect.grant.length > 0) {
+    parts.push(`Grants: ${effect.grant.join(", ")}`);
+  }
+  if (effect.plusAtk) {
+    parts.push(`+${effect.plusAtk} ATK`);
+  }
+  if (effect.endGainMorale) {
+    parts.push(`Gain ${effect.endGainMorale} morale at end of turn`);
+  }
+  if (effect.blockArmor) {
+    parts.push(`+${effect.blockArmor} Armor while blocking`);
+  }
+  if (effect.moraleOnKill) {
+    parts.push(`Gain ${effect.moraleOnKill} morale when this unit kills`);
+  }
+  if (effect.cantBeSuppressed) {
+    parts.push("Cannot be suppressed");
+  }
+  return parts.length > 0 ? parts.join(". ") + "." : "Attaches to a unit.";
+}
+
+// ============================================================================
+// 10. EVENT HANDLERS
+// ============================================================================
+
+function handleCardClick(card, playerIndex, zone) {
+  if (gameState.gameOver) return;
+  if (playerIndex !== 0) return; // Only handle human clicks
+
+  if (zone === "hand") {
+    // Try to play the card
+    if (canPlayCard(0, card)) {
+      // Handle cards that need targets
+      if (card.type === TYPE.UNIT && card.leadership) {
+        showLeadershipModeChoice(card);
+      } else if (needsTarget(card)) {
+        showTargetSelection(card);
+      } else {
+        playCard(0, card.id);
+        render();
+      }
+    } else {
+      log("warn", `Cannot play ${card.name} right now.`);
+    }
+  }
+}
+
+function handleBattlefieldClick(card, playerIndex) {
+  if (gameState.gameOver) return;
+
+  const phase = gameState.currentPhase;
+
+  // Declare attackers
+  if (phase === PHASE.COMBAT_DECLARE_ATTACKERS && gameState.activePlayer === 0 && playerIndex === 0) {
+    declareAttacker(card.id, "Morale");
+    render();
+  }
+
+  // Declare blockers
+  if (phase === PHASE.COMBAT_DECLARE_BLOCKERS && gameState.activePlayer === 1 && playerIndex === 0) {
+    // Show blocker assignment modal
+    showBlockerAssignment(card);
+  }
+}
+
+function needsTarget(card) {
+  if (card.type === TYPE.QRO || card.type === TYPE.BPLAN) {
+    if (card.effect) {
+      const targetEffects = ["DealDamage", "DestroySmall", "DestroyExhausted", "DamageUnitAndMorale", "BounceOwnUnitDraw1", "ReadyUnit", "BuffUnit", "PreventDestroyOnce", "TempArmor", "DamageUnit"];
+      return targetEffects.includes(card.effect.kind);
+    }
+  }
+  if (card.type === TYPE.GEAR || card.type === TYPE.TRAIN) {
+    return true;
+  }
+  return false;
+}
+
+function showLeadershipModeChoice(card) {
+  const modal = document.getElementById("modal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const choices = document.getElementById("modalChoices");
+
+  title.textContent = `Deploy ${card.name}`;
+  body.textContent = "Choose deployment mode:";
+  choices.innerHTML = "";
+
+  // Field Mode button
+  const fieldBtn = document.createElement("button");
+  fieldBtn.className = "btn good";
+  fieldBtn.textContent = `Field Mode (${card.cost}) - Enters as ${card.atk}/${card.def} Unit`;
+  fieldBtn.onclick = () => {
+    hideModal();
+    playCard(0, card.id, { commandMode: false });
+    render();
+  };
+  choices.appendChild(fieldBtn);
+
+  // Command Mode button
+  if (canAfford(0, card.cost, 2)) {
+    const cmdBtn = document.createElement("button");
+    cmdBtn.className = "btn accent";
+    const cmdCost = getTotalCostValue(card.cost) + 2;
+    cmdBtn.textContent = `Command Mode (+2 generic) - Leadership Zone with ${card.atk} counters`;
+    cmdBtn.onclick = () => {
+      hideModal();
+      playCard(0, card.id, { commandMode: true });
+      render();
+    };
+    choices.appendChild(cmdBtn);
+  }
+
+  modal.classList.add("show");
+}
+
+function showTargetSelection(card) {
+  const modal = document.getElementById("modal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const choices = document.getElementById("modalChoices");
+
+  title.textContent = `Select Target for ${card.name}`;
+  body.textContent = card.effect ? `Effect: ${card.effect.kind}` : "";
+  choices.innerHTML = "";
+
+  const effect = card.effect || {};
+
+  // Determine valid targets
+  if (effect.kind === "BounceOwnUnitDraw1" || effect.kind === "ReadyUnit" || effect.kind === "BuffUnit" || effect.kind === "PreventDestroyOnce" || effect.kind === "TempArmor") {
+    // Own units only
+    for (const unit of gameState.players[0].units) {
+      const btn = document.createElement("button");
+      btn.className = "btn good";
+      btn.textContent = `${unit.name} (${unit.atk}/${unit.def})`;
+      btn.onclick = () => {
+        hideModal();
+        playCard(0, card.id, { target: { type: "unit", playerId: 0, unitId: unit.id } });
+        render();
+      };
+      choices.appendChild(btn);
+    }
+  } else if (effect.kind === "DealDamage" || effect.kind === "DestroySmall" || effect.kind === "DestroyExhausted" || effect.kind === "DamageUnitAndMorale" || effect.kind === "DamageUnit") {
+    // Enemy units
+    for (const unit of gameState.players[1].units) {
+      const btn = document.createElement("button");
+      btn.className = "btn bad";
+      btn.textContent = `${unit.name} (${unit.atk}/${unit.def})${unit.exhausted ? " [exhausted]" : ""}`;
+      btn.onclick = () => {
+        hideModal();
+        playCard(0, card.id, { target: { type: "unit", playerId: 1, unitId: unit.id } });
+        render();
+      };
+      choices.appendChild(btn);
+    }
+
+    // Also allow targeting leader for some effects
+    if (effect.target === "unitOrLeader" && gameState.players[1].leaderZone) {
+      const btn = document.createElement("button");
+      btn.className = "btn warn";
+      btn.textContent = `${gameState.players[1].leaderZone.name} (Leader - ${gameState.players[1].leaderZone.counters} counters)`;
+      btn.onclick = () => {
+        hideModal();
+        playCard(0, card.id, { target: { type: "leader", playerId: 1 } });
+        render();
+      };
+      choices.appendChild(btn);
+    }
+  } else if (card.type === TYPE.GEAR || card.type === TYPE.TRAIN) {
+    // Attach to own units
+    for (const unit of gameState.players[0].units) {
+      // Check airborne requirement
+      if (card.effect && card.effect.kind === "AttachAirborne" && !hasKeyword(unit, KEYWORD.AIRBORNE)) {
+        continue;
+      }
+      const btn = document.createElement("button");
+      btn.className = "btn good";
+      btn.textContent = `${unit.name} (${unit.atk}/${unit.def})`;
+      btn.onclick = () => {
+        hideModal();
+        playCard(0, card.id, { target: unit.id });
+        render();
+      };
+      choices.appendChild(btn);
+    }
+  }
+
+  if (choices.children.length === 0) {
+    body.textContent = "No valid targets.";
+  }
+
+  modal.classList.add("show");
+}
+
+function showBlockerAssignment(blocker) {
+  const modal = document.getElementById("modal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const choices = document.getElementById("modalChoices");
+
+  title.textContent = `Block with ${blocker.name}`;
+  body.textContent = "Select an attacker to block:";
+  choices.innerHTML = "";
+
+  for (const attack of gameState.combat.attackers) {
+    const attacker = gameState.players[1].units.find(u => u.id === attack.unitId);
+    if (!attacker) continue;
+
+    // Check if can block (airborne)
+    if (hasKeyword(attacker, KEYWORD.AIRBORNE)) {
+      if (!hasKeyword(blocker, KEYWORD.AIRBORNE) && !hasKeyword(blocker, KEYWORD.ANTIAIR)) {
+        continue;
+      }
+    }
+
+    const btn = document.createElement("button");
+    btn.className = "btn warn";
+    btn.textContent = `${attacker.name} (${attacker.atk}/${attacker.def})`;
+    btn.onclick = () => {
+      hideModal();
+      declareBlocker(blocker.id, attacker.id);
+      render();
+    };
+    choices.appendChild(btn);
+  }
+
+  if (choices.children.length === 0) {
+    body.textContent = "No attackers can be blocked by this unit.";
+  }
+
+  modal.classList.add("show");
+}
+
+function hideModal() {
+  document.getElementById("modal").classList.remove("show");
+}
+
+function advancePhase() {
+  if (gameState.gameOver) return;
+
+  const currentIndex = PHASE_ORDER.indexOf(gameState.currentPhase);
+  const isHumanTurn = gameState.activePlayer === 0;
+
+  // Execute phase logic
+  switch (gameState.currentPhase) {
+    case PHASE.READY:
+      handleReadyPhase();
+      break;
+    case PHASE.DRAW:
+      handleDrawPhase();
+      break;
+    case PHASE.MAIN1:
+      // Just advance, main phase actions handled by clicks
+      break;
+    case PHASE.COMBAT_DECLARE_ATTACKERS:
+      gameState.combat.declaredAttackers = true;
+      if (gameState.combat.attackers.length > 0) {
+        log("sys", `${gameState.combat.attackers.length} attacker(s) declared.`);
+      } else {
+        log("sys", "No attackers declared.");
+      }
+      break;
+    case PHASE.COMBAT_WINDOW_A:
+      gameState.responseWindow = "A";
+      // AI may respond if defending
+      if (gameState.activePlayer === 0) {
+        aiRespondWindow();
+      }
+      break;
+    case PHASE.COMBAT_DECLARE_BLOCKERS:
+      if (gameState.activePlayer === 0) {
+        // AI blocks
+        aiDeclareBlockers();
+      }
+      break;
+    case PHASE.COMBAT_WINDOW_B:
+      gameState.responseWindow = "B";
+      // AI may respond if attacking
+      if (gameState.activePlayer === 1) {
+        aiRespondWindow();
+      }
+      break;
+    case PHASE.COMBAT_DAMAGE:
+      resolveCombatDamage();
+      break;
+    case PHASE.MAIN2:
+      // Second main phase
+      break;
+    case PHASE.END:
+      handleEndPhase();
+      break;
+  }
+
+  // Advance to next phase
+  let nextIndex = currentIndex + 1;
+
+  // Skip windows if no attackers
+  if (gameState.currentPhase === PHASE.COMBAT_DECLARE_ATTACKERS && gameState.combat.attackers.length === 0) {
+    nextIndex = PHASE_ORDER.indexOf(PHASE.MAIN2);
+  }
+
+  if (nextIndex >= PHASE_ORDER.length) {
+    // End of turn - switch players
+    nextIndex = 0;
+    gameState.activePlayer = 1 - gameState.activePlayer;
+    if (gameState.activePlayer === gameState.firstPlayer) {
+      gameState.turn++;
+    }
+    log("sys", `--- Turn ${gameState.turn}: ${gameState.players[gameState.activePlayer].name}'s turn ---`);
+  }
+
+  gameState.currentPhase = PHASE_ORDER[nextIndex];
+  gameState.responseWindow = null;
+
+  // Clear blocking flags
+  for (const player of gameState.players) {
+    for (const unit of player.units) {
+      unit.tempEffects.isBlocking = false;
+    }
+  }
+
+  // Auto-advance AI turn phases
+  if (gameState.activePlayer === 1 && !gameState.gameOver) {
+    // During blocker phase, pause for human to declare blockers (if they have any)
+    if (gameState.currentPhase === PHASE.COMBAT_DECLARE_BLOCKERS) {
+      render();
+      // Check if human can block; if not, auto-advance
+      setTimeout(() => checkAutoAdvance(), 100);
+      return;
+    }
+
+    setTimeout(() => {
+      aiTakeTurn();
+      render();
+
+      // Continue advancing through AI turn
+      if (gameState.activePlayer === 1 && !gameState.gameOver) {
+        setTimeout(() => advancePhase(), 500);
+      }
+    }, 300);
+  }
+
+  render();
+
+  // Check auto-advance for human player after phase change
+  if (gameState.activePlayer === 0 && !gameState.gameOver) {
+    setTimeout(() => checkAutoAdvance(), 100);
+  }
+}
+
+function handleReadyPhase() {
+  const player = gameState.players[gameState.activePlayer];
+
+  // Untap all resources
+  for (const res of player.resources) {
+    res.exhausted = false;
+  }
+
+  // Untap all units and clear summoning sickness
+  for (const unit of player.units) {
+    unit.exhausted = false;
+    unit.summoningSick = false; // Summoning sickness clears at start of your turn
+    unit.tempEffects = {};
+    unit.damage = 0; // Damage heals at end of turn/ready
+  }
+
+  // Reset per-turn flags
+  player.resourcePlayedThisTurn = false;
+  player.perTurnFlags = {};
+  player.tempSupply = 0;
+
+  // Calculate logistics bonus
+  let logistics = 0;
+  for (const unit of player.units) {
+    logistics += getKeywordValue(unit, "Logistics");
+  }
+  for (const tech of player.tech) {
+    if (tech.effect && tech.effect.kind === "LogisticsAura") {
+      logistics += tech.effect.amount;
+    }
+  }
+  player.tempSupply = logistics;
+
+  // Leadership effect reset
+  if (player.leaderZone && player.leaderZone.leaderEffect) {
+    if (player.leaderZone.leaderEffect.kind === "PreventFirstMoraleDamage") {
+      player.preventMoraleDamageThisTurn = player.leaderZone.leaderEffect.amount;
+    }
+    if (player.leaderZone.leaderEffect.kind === "ExtraResourcePlay") {
+      player.extraResourcePlays = 1;
+    }
+  }
+
+  log("sys", `${player.name}: Ready Phase.`);
+}
+
+function handleDrawPhase() {
+  const player = gameState.players[gameState.activePlayer];
+
+  // Every player draws exactly 1 card during their Draw phase - no exceptions
+  const card = drawCard(gameState.activePlayer);
+  if (card) {
+    log("sys", `${player.name} draws a card.`);
+  }
+}
+
+function handleEndPhase() {
+  const player = gameState.players[gameState.activePlayer];
+  log("sys", `${player.name}: End Phase.`);
+
+  // Clear end-of-turn effects
+  for (const unit of player.units) {
+    unit.tempEffects = {};
+  }
+}
+
+function passPriority() {
+  if (!gameState.responseWindow) return;
+
+  gameState.players[0].passedPriority = true;
+  gameState.players[1].passedPriority = true;
+
+  log("sys", "Both players pass. Window closes.");
+  advancePhase();
+}
+
+// ============================================================================
+// 11. INITIALIZATION
+// ============================================================================
+
+function log(cls, msg) {
+  const el = document.getElementById("log");
+  const p = document.createElement("p");
+  p.className = cls;
+  p.textContent = msg;
+  el.appendChild(p);
+  el.scrollTop = el.scrollHeight;
+}
+
+function setupEventListeners() {
+  document.getElementById("btnNew").onclick = () => {
+    document.getElementById("log").innerHTML = "";
+    initializeGame();
+    render();
+    advancePhase(); // Start with Ready phase
+  };
+
+  document.getElementById("btnNext").onclick = () => {
+    advancePhase();
+  };
+
+  document.getElementById("btnPass").onclick = () => {
+    passPriority();
+  };
+
+  // Manual draw button removed - draw happens automatically in Draw Phase only
+
+  document.getElementById("modalClose").onclick = hideModal;
+
+  // Auto-advance toggle
+  document.getElementById("chkAutoAdvance").onchange = (e) => {
+    autoAdvanceEnabled = e.target.checked;
+    log("sys", `Auto-advance ${autoAdvanceEnabled ? "enabled" : "disabled"}.`);
+    if (autoAdvanceEnabled && gameState && !gameState.gameOver) {
+      // Check immediately when re-enabled (for human's turn or during blocker phase)
+      const isBlockerPhaseForHuman = gameState.currentPhase === PHASE.COMBAT_DECLARE_BLOCKERS && gameState.activePlayer === 1;
+      if (gameState.activePlayer === 0 || isBlockerPhaseForHuman) {
+        setTimeout(() => checkAutoAdvance(), 100);
+      }
+    }
+  };
+}
+
+// Start the game
+document.addEventListener("DOMContentLoaded", () => {
+  setupEventListeners();
+  log("sys", "Welcome to COMBAT! The Card Game v2");
+  log("sys", "Click 'New Game' to begin.");
+});
+
+</script>
+</body>
+</html>

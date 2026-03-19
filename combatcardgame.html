@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>COMBAT! Quick Simulator (Prototype)</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#111826; --panel2:#0f1622; --ink:#e6edf3; --muted:#9fb0c0;
+      --accent:#5bd6ff; --good:#5bff9a; --bad:#ff5b7a; --warn:#ffd65b;
+      --line:#223046; --chip:#1b2739;
+      --u:#5bd6ff; --b:#a884ff; --g:#69ff74; --w:#fff1b8; --r:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#070a0f,#0b0f14);color:var(--ink);font:14px/1.35 system-ui,Segoe UI,Roboto,Arial}
+    .wrap{display:grid;grid-template-columns: 1.1fr 0.9fr; gap:12px; padding:12px; height:100vh}
+    .col{display:flex;flex-direction:column;gap:12px; min-height:0}
+    .panel{background:rgba(17,24,38,0.88); border:1px solid var(--line); border-radius:14px; padding:10px; box-shadow:0 12px 40px rgba(0,0,0,.35)}
+    .row{display:flex;gap:10px; align-items:center; flex-wrap:wrap}
+    .between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .title{font-weight:800; letter-spacing:.3px}
+    .muted{color:var(--muted)}
+    .pill{background:var(--chip); border:1px solid var(--line); padding:4px 8px; border-radius:999px; font-size:12px}
+    .btn{cursor:pointer; border:1px solid var(--line); background:#142033; color:var(--ink);
+      padding:8px 10px; border-radius:10px; font-weight:650; transition:.12s transform, .12s opacity; user-select:none}
+    .btn:hover{transform:translateY(-1px)}
+    .btn:disabled{opacity:.45; cursor:not-allowed; transform:none}
+    .btn.good{border-color:rgba(91,255,154,.35)}
+    .btn.bad{border-color:rgba(255,91,122,.35)}
+    .btn.warn{border-color:rgba(255,214,91,.35)}
+    .btn.accent{border-color:rgba(91,214,255,.35)}
+    .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .zone{background:rgba(15,22,34,.9); border:1px dashed #2b3a54; border-radius:12px; padding:8px; min-height:92px}
+    .zone h4{margin:0 0 6px 0; font-size:12px; color:var(--muted); font-weight:800; letter-spacing:.4px; text-transform:uppercase}
+    .cards{display:flex; flex-wrap:wrap; gap:8px}
+    .card{
+      width:150px; background:linear-gradient(180deg,#15223a,#0f1728);
+      border:1px solid #2a3a58; border-radius:12px; padding:8px;
+      box-shadow:0 10px 22px rgba(0,0,0,.25);
+    }
+    .card .name{font-weight:900; font-size:13px; margin-bottom:4px}
+    .card .meta{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px}
+    .chip{font-size:11px; padding:2px 6px; border-radius:999px; border:1px solid #2a3a58; background:#101a2c; color:var(--muted)}
+    .chip.u{border-color:rgba(91,214,255,.45); color:#bfefff}
+    .chip.b{border-color:rgba(168,132,255,.45); color:#e4d6ff}
+    .chip.g{border-color:rgba(105,255,116,.45); color:#ccffd0}
+    .chip.w{border-color:rgba(255,241,184,.45); color:#fff8da}
+    .chip.r{border-color:rgba(255,107,107,.45); color:#ffd1d1}
+    .text{color:#cfe0f0; font-size:12px; min-height:32px}
+    .stats{display:flex; align-items:center; justify-content:space-between; margin-top:8px}
+    .power{font-weight:900; padding:2px 8px; border-radius:999px; background:#0d1423; border:1px solid #2a3a58}
+    .small{font-size:12px}
+    .tap{opacity:.55}
+    .tap::after{content:"  (exhausted)"; color:var(--muted); font-weight:650}
+    .log{height:100%; overflow:auto; padding:10px; background:rgba(10,14,20,.6); border:1px solid var(--line); border-radius:12px}
+    .log p{margin:0 0 8px 0}
+    .log .sys{color:var(--muted)}
+    .log .good{color:var(--good)}
+    .log .bad{color:var(--bad)}
+    .log .warn{color:var(--warn)}
+    .divider{height:1px;background:var(--line);margin:8px 0}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas; font-size:12px;
+      border:1px solid var(--line); background:#0c1322; padding:2px 6px; border-radius:6px; color:var(--muted)}
+    .modal{
+      position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+      background:rgba(0,0,0,.55); padding:16px; z-index:50;
+    }
+    .modal.show{display:flex}
+    .modal .box{width:min(720px, 96vw); background:rgba(17,24,38,.96); border:1px solid var(--line); border-radius:16px; padding:12px; box-shadow:0 22px 80px rgba(0,0,0,.55)}
+    .modal h3{margin:0 0 8px 0}
+    .modal .choices{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+    .hint{color:var(--muted); font-size:12px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col">
+    <div class="panel">
+      <div class="between">
+        <div class="row">
+          <div class="title">COMBAT! Quick Simulator</div>
+          <div class="pill">Hotseat Human vs AI</div>
+          <div class="pill">Rules: 1 Resource/turn • QRO in Windows A/B/C • Battle Plans sorcery-speed • Leadership Command Mode = +2</div>
+        </div>
+        <div class="row">
+          <button class="btn accent" id="btnNew">New Game</button>
+          <button class="btn warn" id="btnUndo" disabled>Undo (1 step)</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="between">
+        <div class="row">
+          <div class="pill"><b>Phase</b>: <span id="phaseLbl">—</span></div>
+          <div class="pill"><b>Window</b>: <span id="windowLbl">—</span></div>
+          <div class="pill"><b>Turn</b>: <span id="turnLbl">—</span></div>
+        </div>
+        <div class="row">
+          <button class="btn good" id="btnNext" disabled>Next Step</button>
+          <button class="btn" id="btnPassWindow" disabled>Pass Window</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+
+      <div class="grid2">
+        <div class="panel" style="margin:0">
+          <div class="between">
+            <div class="title">You (Blue/Black)</div>
+            <div class="row">
+              <div class="pill">Morale: <b id="p0Morale">20</b></div>
+              <div class="pill">Hand: <b id="p0HandN">0</b></div>
+              <div class="pill">Deck: <b id="p0DeckN">0</b></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="zone" style="flex:1">
+              <h4>Leadership Zone (0–1)</h4>
+              <div class="cards" id="p0LeaderZone"></div>
+            </div>
+            <div class="zone" style="flex:1">
+              <h4>Resources</h4>
+              <div class="cards" id="p0ResZone"></div>
+            </div>
+          </div>
+          <div class="zone" style="margin-top:10px">
+            <h4>Battlefield Units</h4>
+            <div class="cards" id="p0Units"></div>
+          </div>
+          <div class="zone" style="margin-top:10px">
+            <h4>Your Hand (click to play)</h4>
+            <div class="cards" id="p0Hand"></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin:0">
+          <div class="between">
+            <div class="title">AI (Red/White)</div>
+            <div class="row">
+              <div class="pill">Morale: <b id="p1Morale">20</b></div>
+              <div class="pill">Hand: <b id="p1HandN">0</b></div>
+              <div class="pill">Deck: <b id="p1DeckN">0</b></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="zone" style="flex:1">
+              <h4>Leadership Zone</h4>
+              <div class="cards" id="p1LeaderZone"></div>
+            </div>
+            <div class="zone" style="flex:1">
+              <h4>Resources</h4>
+              <div class="cards" id="p1ResZone"></div>
+            </div>
+          </div>
+          <div class="zone" style="margin-top:10px">
+            <h4>Battlefield Units</h4>
+            <div class="cards" id="p1Units"></div>
+          </div>
+          <div class="zone" style="margin-top:10px">
+            <h4>AI Hand (hidden)</h4>
+            <div class="hint">AI hand is hidden; you’ll see plays in the log.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="panel" style="min-height:0; flex:1">
+      <div class="between">
+        <div class="title">Game Log</div>
+        <div class="row">
+          <span class="kbd">Tip</span><span class="muted">During combat, click your units to mark as attackers and choose target (Morale or Leader).</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modalTitle">Choose</h3>
+    <div id="modalBody" class="hint"></div>
+    <div class="divider"></div>
+    <div class="choices" id="modalChoices"></div>
+    <div class="divider"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" id="modalClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * COMBAT! Quick Simulator
+ * Minimal playable prototype for:
+ * - Resources tapping for supply
+ * - Units combat + morale
+ * - Leadership tag: Field Mode vs Command Mode (+2 generic; counters = ATK)
+ * - Quick Reaction Operations (QRO) in response windows A/B/C
+ * - Battle Plans sorcery-speed (Main phases only)
+ *
+ * NOTE: Not all card text is fully implemented (see stubs below). The simulator focuses on:
+ * - Damage, destroy, draw/discard, return-to-hand, counter (limited), suppression (block restriction), camouflage tax (partial).
+ */
+
+const Colors = ["U","B","G","W","R"];
+const TYPE = {
+  RESOURCE:"Resource",
+  UNIT:"Unit",
+  QRO:"Quick Reaction Operation",
+  BPLAN:"Battle Plan",
+  TECH:"Technology",
+  GEAR:"Gear",
+  TRAIN:"Training",
+};
+
+const KEY = {
+  AMBUSH:"Ambush",
+  ARMOR:"Armor",
+  BARRAGE:"Barrage",
+  BURN:"Burn",
+  ANTIAIR:"Anti-Air",
+  AIRBORNE:"Airborne",
+  CAMO:"Camouflage",
+  SUPPRESS:"Suppress",
+  ENTRENCH:"Entrench",
+  LOG:"Logistics",
+};
+
+function deepClone(x){ return JSON.parse(JSON.stringify(x)); }
+function rnd(n){ return Math.floor(Math.random()*n); }
+
+function logLine(cls, msg){
+  const el = document.getElementById("log");
+  const p = document.createElement("p");
+  p.className = cls || "sys";
+  p.textContent = msg;
+  el.appendChild(p);
+  el.scrollTop = el.scrollHeight;
+}
+
+function parseCost(costStr){
+  // e.g. "2B", "1WU", "3U", "6R", "U"
+  // returns {generic:int, pips:{U:int,B:int,G:int,W:int,R:int}}
+  const res = {generic:0, pips:{U:0,B:0,G:0,W:0,R:0}};
+  if(!costStr || costStr==="—") return res;
+  let s = String(costStr).trim();
+  // extract leading number(s)
+  const m = s.match(/^(\d+)/);
+  if(m){
+    res.generic = parseInt(m[1],10);
+    s = s.slice(m[1].length);
+  }
+  for(const ch of s){
+    if(res.pips[ch]!=null) res.pips[ch] += 1;
+  }
+  return res;
+}
+
+function costToText(c){
+  let out = "";
+  if(c.generic>0) out += c.generic;
+  for(const k of Colors) for(let i=0;i<c.pips[k];i++) out += k;
+  return out || "0";
+}
+
+/** Card Database (subset focused on gameplay) */
+const CARDS = [
+  // Resources
+  {name:"Naval Base", type:TYPE.RESOURCE, colors:["U"], produces:["U"], entersExhausted:false},
+  {name:"Signals Station", type:TYPE.RESOURCE, colors:["U"], produces:["U"], entersExhausted:false, onEnter:"ScryTop"},
+  {name:"Forward HQ", type:TYPE.RESOURCE, colors:["B"], produces:["B"], entersExhausted:false},
+  {name:"Field Morgue", type:TYPE.RESOURCE, colors:["B"], produces:["B"], entersExhausted:false},
+  {name:"Supply Depot", type:TYPE.RESOURCE, colors:["G"], produces:["G"], entersExhausted:false},
+  {name:"Rail Logistics Hub", type:TYPE.RESOURCE, colors:["G"], produces:["G"], entersExhausted:true},
+  {name:"Airfield", type:TYPE.RESOURCE, colors:["W"], produces:["W"], entersExhausted:false},
+  {name:"Aid Station", type:TYPE.RESOURCE, colors:["W"], produces:["W"], entersExhausted:false},
+  {name:"Artillery Park", type:TYPE.RESOURCE, colors:["R"], produces:["R"], entersExhausted:false},
+  {name:"Fuel Dump", type:TYPE.RESOURCE, colors:["R"], produces:["R"], entersExhausted:false},
+  {name:"Shadow Port", type:TYPE.RESOURCE, colors:["U","B"], produces:["U","B"], entersExhausted:false},
+  {name:"Coastal Airstrip", type:TYPE.RESOURCE, colors:["U","W"], produces:["U","W"], entersExhausted:false},
+  {name:"Frontline Corridor", type:TYPE.RESOURCE, colors:["B","R"], produces:["B","R"], entersExhausted:false},
+  {name:"Lend-Lease Route", type:TYPE.RESOURCE, colors:["W","G"], produces:["W","G"], entersExhausted:false},
+  {name:"Combined Arms Range", type:TYPE.RESOURCE, colors:["R","W"], produces:["R","W"], entersExhausted:false},
+  {name:"War-Torn Province", type:TYPE.RESOURCE, colors:[], produces:["Any"], entersExhausted:true},
+  {name:"Captured Stockpile", type:TYPE.RESOURCE, colors:[], produces:["Any"], entersExhausted:false},
+  {name:"Fortified Ridge", type:TYPE.RESOURCE, colors:[], produces:["Any"], entersExhausted:false},
+  {name:"Ammunition Cache", type:TYPE.RESOURCE, colors:[], produces:["Any"], entersExhausted:false, onPayOperationLoot:true},
+  {name:"Observer Tower", type:TYPE.RESOURCE, colors:[], produces:["Any"], entersExhausted:false},
+
+  // Units (stats + key tags used)
+  {name:"Deck Officer", type:TYPE.UNIT, cost:"1U", colors:["U"], atk:1, def:2, keywords:[KEY.ANTIAIR]},
+  {name:"Covert Diver", type:TYPE.UNIT, cost:"1U", colors:["U"], atk:1, def:1, keywords:[`${KEY.CAMO} 1`], onHitMorale:"Loot1"},
+  {name:"Marine Boarding Party", type:TYPE.UNIT, cost:"2U", colors:["U"], atk:2, def:2, onAttack:"SuppressBlocker"},
+  {name:"Codebreaker Cell", type:TYPE.UNIT, cost:"2U", colors:["U"], atk:1, def:3, onEnter:"Loot1"},
+  {name:"Submarine Wolfpack", type:TYPE.UNIT, cost:"3U", colors:["U"], atk:3, def:2, keywords:[`${KEY.CAMO} 1`]},
+  {name:"Frigate Escort", type:TYPE.UNIT, cost:"4U", colors:["U"], atk:3, def:4, keywords:[`${KEY.ARMOR} 1`]},
+
+  {name:"Trench Raiders", type:TYPE.UNIT, cost:"1B", colors:["B"], atk:2, def:1},
+  {name:"Night Patrol", type:TYPE.UNIT, cost:"2B", colors:["B"], atk:2, def:2, keywords:[`${KEY.CAMO} 1`]},
+  {name:"Sapper Team", type:TYPE.UNIT, cost:"2B", colors:["B"], atk:1, def:3, keywords:[KEY.AMBUSH]},
+  {name:"Gas Troopers", type:TYPE.UNIT, cost:"3B", colors:["B"], atk:3, def:2, onHitUnitExtra:1},
+  {name:"Mortuary Detail", type:TYPE.UNIT, cost:"4B", colors:["B"], atk:3, def:5, onAnyUnitDiesGainMorale:1, oncePerTurn:true},
+  {name:"Shock Battalion", type:TYPE.UNIT, cost:"5B", colors:["B"], atk:5, def:4, onAttackMoraleLoss:1},
+
+  {name:"Quartermaster", type:TYPE.UNIT, cost:"2G", colors:["G"], atk:1, def:3, keywords:[`${KEY.LOG} 1`]},
+  {name:"Engineer Corps", type:TYPE.UNIT, cost:"2G", colors:["G"], atk:2, def:2, blockBonus:{atk:0,def:2}},
+  {name:"Field Medic Unit", type:TYPE.UNIT, cost:"3G", colors:["G"], atk:2, def:3, onEnterGainMorale:2},
+  {name:"Supply Convoy", type:TYPE.UNIT, cost:"3G", colors:["G"], atk:2, def:4, onEnter:"RampResourceTapped"},
+  {name:"Reinforcement Platoon", type:TYPE.UNIT, cost:"4G", colors:["G"], atk:4, def:4},
+  {name:"Heavy Transport", type:TYPE.UNIT, cost:"5G", colors:["G"], atk:5, def:5, keywords:[`${KEY.ARMOR} 1`]},
+
+  {name:"Recon Biplane", type:TYPE.UNIT, cost:"1W", colors:["W"], atk:1, def:1, keywords:[KEY.AIRBORNE, KEY.ANTIAIR]},
+  {name:"Paratrooper Squad", type:TYPE.UNIT, cost:"2W", colors:["W"], atk:2, def:2, keywords:[KEY.AIRBORNE]},
+  {name:"Search-and-Rescue Team", type:TYPE.UNIT, cost:"2W", colors:["W"], atk:1, def:3, onEnterGainMorale:2},
+  {name:"Fighter Interceptor", type:TYPE.UNIT, cost:"3W", colors:["W"], atk:3, def:2, keywords:[KEY.AIRBORNE]},
+  {name:"Field Chaplain", type:TYPE.UNIT, cost:"3W", colors:["W"], atk:2, def:4, teamBlockBuff:{atk:0,def:1}},
+  {name:"Bomber Wing", type:TYPE.UNIT, cost:"5W", colors:["W"], atk:4, def:4, keywords:[KEY.AIRBORNE, KEY.BARRAGE]},
+
+  {name:"Forward Gunner", type:TYPE.UNIT, cost:"1R", colors:["R"], atk:2, def:1},
+  {name:"Rocket Troopers", type:TYPE.UNIT, cost:"2R", colors:["R"], atk:3, def:1, keywords:[KEY.BURN]},
+  {name:"Howitzer Battery", type:TYPE.UNIT, cost:"3R", colors:["R"], atk:3, def:3, keywords:[KEY.BARRAGE]},
+  {name:"Laser Rangefinder Crew", type:TYPE.UNIT, cost:"2R", colors:["R"], atk:1, def:2, keywords:[KEY.ANTIAIR], onFirstDamageOpEachTurnPlus:1},
+  {name:"Flamethrower Team", type:TYPE.UNIT, cost:"3R", colors:["R"], atk:4, def:2, onAttack:"SuppressOne"},
+  {name:"Siege Cannon", type:TYPE.UNIT, cost:"6R", colors:["R"], atk:6, def:5, keywords:[KEY.BARRAGE, `${KEY.ARMOR} 1`]},
+
+  // QRO (Instants)
+  {name:"Intercept Signals", type:TYPE.QRO, cost:"2U", colors:["U"], effect:{kind:"Loot2_1"}},
+  {name:"Depth Charge", type:TYPE.QRO, cost:"1U", colors:["U"], effect:{kind:"DealDamage", amount:2, target:"Unit"}},
+  {name:"Targeted Assassination", type:TYPE.QRO, cost:"2B", colors:["B"], effect:{kind:"DestroySmall", maxCost:3, target:"Unit"}},
+  {name:"Chemical Raid", type:TYPE.QRO, cost:"3B", colors:["B"], effect:{kind:"DamageUnitAndMorale", dmg:3, morale:1}},
+  {name:"Emergency Resupply", type:TYPE.QRO, cost:"2G", colors:["G"], effect:{kind:"TutorResource"}},
+  {name:"Rally the Rear", type:TYPE.QRO, cost:"3G", colors:["G"], effect:{kind:"GainMorale", amount:4}},
+  {name:"Precision Strike", type:TYPE.QRO, cost:"3W", colors:["W"], effect:{kind:"DestroyExhausted", target:"Unit"}},
+  {name:"Airlift Evac", type:TYPE.QRO, cost:"1W", colors:["W"], effect:{kind:"BounceOwnUnitDraw1"}},
+  {name:"Fire Mission", type:TYPE.QRO, cost:"2R", colors:["R"], effect:{kind:"DealDamage", amount:3, target:"UnitOrLeader"}},
+  {name:"Scorched Earth", type:TYPE.QRO, cost:"4R", colors:["R"], effect:{kind:"DamageAllUnits", amount:2}},
+
+  // Battle Plans (Sorcery speed)
+  {name:"Counterintel", type:TYPE.BPLAN, cost:"1U", colors:["U"], effect:{kind:"CounterTargetQRO"}}, // limited prototype: counter next QRO this turn
+  {name:"Evasive Maneuver", type:TYPE.BPLAN, cost:"U", colors:["U"], effect:{kind:"ReadyAndCamo", camo:1}},
+  {name:"Smoke Screen", type:TYPE.BPLAN, cost:"B", colors:["B"], effect:{kind:"BuffAndCamo", def:2, camo:1}},
+  {name:"Last Stand", type:TYPE.BPLAN, cost:"2B", colors:["B"], effect:{kind:"PreventDestroyOnce"}},
+  {name:"Reinforce Line", type:TYPE.BPLAN, cost:"1G", colors:["G"], effect:{kind:"PlusCounter"}},
+  {name:"Rapid Repairs", type:TYPE.BPLAN, cost:"2G", colors:["G"], effect:{kind:"TempArmor", armor:2}},
+  {name:"Flak Curtain", type:TYPE.BPLAN, cost:"1W", colors:["W"], effect:{kind:"DamageAttackingAirborne", amount:2, gainMoraleIfKill:1}},
+  {name:"Combat Medics", type:TYPE.BPLAN, cost:"W", colors:["W"], effect:{kind:"PreventNextDamage", amount:2, gainMorale:1}},
+  {name:"Overpressure Blast", type:TYPE.BPLAN, cost:"1R", colors:["R"], effect:{kind:"DamageBlockingUnit", amount:2}},
+  {name:"Napalm Run", type:TYPE.BPLAN, cost:"2R", colors:["R"], effect:{kind:"DamageAttackerNoBlockNext", amount:2}},
+
+  // Tech (Ongoing modifiers) - partial
+  {name:"Naval Blockade", type:TYPE.TECH, cost:"2U", colors:["U"], effect:{kind:"OppFirstResourceETBTapped"}},
+  {name:"Spy Network", type:TYPE.TECH, cost:"3U", colors:["U"], effect:{kind:"ScryDiscardEachDraw"}},
+  {name:"Occupation Regime", type:TYPE.TECH, cost:"3B", colors:["B"], effect:{kind:"EnemyDiesMoraleLoss", amount:1, max1:true}},
+  {name:"Night Raids", type:TYPE.TECH, cost:"2B", colors:["B"], effect:{kind:"CamoUnitsPlusAtk", amount:1}},
+  {name:"Supply Lines", type:TYPE.TECH, cost:"2G", colors:["G"], effect:{kind:"LogisticsAura", amount:1}},
+  {name:"War Economy", type:TYPE.TECH, cost:"4G", colors:["G"], effect:{kind:"LootOnPlayResource", max1:true}},
+  {name:"Air Superiority", type:TYPE.TECH, cost:"3W", colors:["W"], effect:{kind:"AirbornePlusAtk", amount:1}},
+  {name:"Artillery Doctrine", type:TYPE.TECH, cost:"3R", colors:["R"], effect:{kind:"BarragePlus", amount:1}},
+
+  // Gear/Training (Attachments) - mostly passive (partial)
+  {name:"Encrypted Radio", type:TYPE.GEAR, cost:"1U", colors:["U"], effect:{kind:"Attach", grant:[KEY.ANTIAIR, `${KEY.CAMO} 1`]}},
+  {name:"Sonar Kit", type:TYPE.GEAR, cost:"U", colors:["U"], effect:{kind:"Attach", grant:[`${KEY.ARMOR} 1`, KEY.ANTIAIR]}},
+  {name:"Bayonet Training", type:TYPE.TRAIN, cost:"1B", colors:["B"], effect:{kind:"Attach", plusAtk:1, moraleOnKill:1}},
+  {name:"Gas Mask Drill", type:TYPE.TRAIN, cost:"1B", colors:["B"], effect:{kind:"Attach", grant:[`${KEY.ARMOR} 1`], cantBeSuppressed:true}},
+  {name:"Field Rations", type:TYPE.GEAR, cost:"1G", colors:["G"], effect:{kind:"Attach", endGainMorale:1}},
+  {name:"Engineer Toolkit", type:TYPE.GEAR, cost:"2G", colors:["G"], effect:{kind:"Attach", grant:[KEY.ENTRENCH], blockArmor:1}},
+  {name:"Targeting Computer", type:TYPE.GEAR, cost:"1R", colors:["R"], effect:{kind:"Attach", plusAtk:1}},
+  {name:"Bomb Rack", type:TYPE.GEAR, cost:"2W", colors:["W"], effect:{kind:"AttachAirborne", grant:[KEY.BARRAGE]}},
+
+  // Leadership-tagged characters (Units with leadership)
+  {name:"Admiral of Intelligence", type:TYPE.UNIT, subtype:"Leadership", leadership:true, unique:true, cost:"3U", colors:["U"], atk:3, def:4,
+    onEnter:"Loot1", leaderEffect:{kind:"ScryDiscardEachDraw"}},
+  {name:"Field Marshal of Attrition", type:TYPE.UNIT, subtype:"Leadership", leadership:true, unique:true, cost:"3B", colors:["B"], atk:3, def:3,
+    onAnyOwnDiesEnemyMorale:1, max1:true, leaderEffect:{kind:"EnemyDiesMoraleLoss", amount:1, max1:true}},
+  {name:"Logistics General", type:TYPE.UNIT, subtype:"Leadership", leadership:true, unique:true, cost:"3G", colors:["G"], atk:2, def:5,
+    keywords:[`${KEY.LOG} 1`], leaderEffect:{kind:"ExtraResourcePlay"}},
+  {name:"Air Command Chief", type:TYPE.UNIT, subtype:"Leadership", leadership:true, unique:true, cost:"3W", colors:["W"], atk:2, def:4,
+    keywords:[KEY.AIRBORNE], leaderEffect:{kind:"PreventFirstMoraleDamageEachTurn", amount:1}},
+  {name:"Artillery Commander", type:TYPE.UNIT, subtype:"Leadership", leadership:true, unique:true, cost:"3R", colors:["R"], atk:4, def:2,
+    keywords:[KEY.BARRAGE], leaderEffect:{kind:"FirstDamageQROPlus", amount:1}},
+];
+
+function getCardDef(name){ return CARDS.find(c=>c.name===name); }
+function isPermanentType(t){ return [TYPE.UNIT, TYPE.RESOURCE, TYPE.TECH, TYPE.GEAR, TYPE.TRAIN].includes(t); }
+
+function makeInstance(cardName){
+  const def = getCardDef(cardName);
+  if(!def) throw new Error("Unknown card: "+cardName);
+  const inst = deepClone(def);
+  inst.id = `${cardName}#${Math.random().toString(16).slice(2)}`;
+  inst.tapped = !!inst.entersExhausted;
+  inst.damage = 0;
+  inst.counters = 0; // for leader-zone counters
+  inst.attachedTo = null;
+  inst.attachments = [];
+  inst.temp = {}; // for turn-based flags like suppress, noBlockNext, preventDamage, etc.
+  return inst;
+}
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = rnd(i+1);
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+// Sample 60-card-ish decks (trimmed; duplicates allowed)
+const DECKLISTS = {
+  UB: [
+    // resources (24-ish)
+    ...Array(4).fill("Naval Base"),
+    ...Array(4).fill("Signals Station"),
+    ...Array(4).fill("Forward HQ"),
+    ...Array(4).fill("Field Morgue"),
+    ...Array(4).fill("Shadow Port"),
+    ...Array(4).fill("War-Torn Province"),
+    // units
+    ...Array(4).fill("Deck Officer"),
+    ...Array(4).fill("Codebreaker Cell"),
+    ...Array(3).fill("Submarine Wolfpack"),
+    ...Array(3).fill("Night Patrol"),
+    ...Array(2).fill("Sapper Team"),
+    ...Array(1).fill("Mortuary Detail"),
+    // QRO
+    ...Array(4).fill("Depth Charge"),
+    ...Array(3).fill("Targeted Assassination"),
+    ...Array(2).fill("Intercept Signals"),
+    // battle plans / tech / leaders
+    ...Array(2).fill("Spy Network"),
+    ...Array(1).fill("Admiral of Intelligence"),
+    ...Array(1).fill("Field Marshal of Attrition"),
+  ],
+  RW: [
+    ...Array(4).fill("Airfield"),
+    ...Array(4).fill("Aid Station"),
+    ...Array(4).fill("Artillery Park"),
+    ...Array(4).fill("Fuel Dump"),
+    ...Array(4).fill("Combined Arms Range"),
+    ...Array(4).fill("War-Torn Province"),
+    // units
+    ...Array(4).fill("Forward Gunner"),
+    ...Array(4).fill("Rocket Troopers"),
+    ...Array(4).fill("Howitzer Battery"),
+    ...Array(2).fill("Flamethrower Team"),
+    ...Array(3).fill("Fighter Interceptor"),
+    ...Array(2).fill("Paratrooper Squad"),
+    ...Array(1).fill("Bomber Wing"),
+    // QRO
+    ...Array(4).fill("Fire Mission"),
+    ...Array(2).fill("Precision Strike"),
+    ...Array(2).fill("Scorched Earth"),
+    // tech / leaders
+    ...Array(1).fill("Artillery Doctrine"),
+    ...Array(1).fill("Air Superiority"),
+    ...Array(1).fill("Air Command Chief"),
+    ...Array(1).fill("Artillery Commander"),
+  ],
+};
+
+function normalizeDeck(list){
+  // ensure at least 60; trim if longer
+  const d = list.slice(0,60);
+  while(d.length<60) d.push("Captured Stockpile");
+  return d;
+}
+
+const PHASES = ["READY","DRAW","MAIN1","COMBAT_ATTACK","WINDOW_A","COMBAT_BLOCK","WINDOW_B","COMBAT_DAMAGE","MAIN2","END"];
+const WINDOW = {NONE:"—", A:"A", B:"B", C:"C"};
+
+let state = null;
+let history = [];
+let pending = null; // pending target spell for Window C etc.
+
+function snapshot(){
+  history.push(deepClone({state, pending}));
+  document.getElementById("btnUndo").disabled = history.length===0;
+}
+function undo(){
+  if(history.length===0) return;
+  const prev = history.pop();
+  state = prev.state;
+  pending = prev.pending;
+  logLine("sys","(Undo) Reverted one step.");
+  render();
+  document.getElementById("btnUndo").disabled = history.length===0;
+}
+
+function newGame(){
+  history = [];
+  pending = null;
+
+  const p0Deck = shuffle(normalizeDeck(DECKLISTS.UB).map(makeInstance));
+  const p1Deck = shuffle(normalizeDeck(DECKLISTS.RW).map(makeInstance));
+
+  state = {
+    turn:1,
+    active:0, // 0 human, 1 ai
+    firstPlayer:0,
+    phaseIndex:0,
+    window:WINDOW.NONE,
+    resourcePlayedThisMain:false,
+    extraResourcePlays:0,
+    players:[
+      mkPlayer("You", p0Deck),
+      mkPlayer("AI", p1Deck),
+    ],
+    combat:{
+      attackers:[], // {unitId, target:"Morale"|"Leader", defender:1}
+      blocks:[],    // {attackerId, blockerId}
+    }
+  };
+
+  // draw 7
+  for(let i=0;i<7;i++){ drawCard(0); drawCard(1); }
+  logLine("sys","New game started. You go first (no draw on turn 1).");
+  render();
+  updateControls();
+}
+
+function mkPlayer(name, deck){
+  return {
+    name,
+    morale:20,
+    deck,
+    hand:[],
+    discard:[],
+    resources:[],
+    units:[],
+    tech:[],
+    leaderZone:null, // leadership card in command mode
+    max1Flags:{}, // per-turn flags like "MortuaryDetail" etc.
+    preventFirstMoraleDamageEachTurn:0,
+  };
+}
+
+function drawCard(pi){
+  const p = state.players[pi];
+  if(p.deck.length===0) return;
+  p.hand.push(p.deck.pop());
+}
+
+function readyAll(pi){
+  const p = state.players[pi];
+  p.resources.forEach(c=>c.tapped=false);
+  p.units.forEach(u=>u.tapped=false);
+  if(p.leaderZone) p.leaderZone.tapped=false;
+  // clear per-turn flags
+  p.max1Flags = {};
+  // clear suppress/noBlockNext/etc on units
+  for(const u of p.units){
+    u.temp.suppressed = false;
+    u.temp.noBlockNext = false;
+    u.temp.preventDestroy = false;
+    u.damage = 0;
+  }
+  if(p.leaderZone){
+    p.leaderZone.temp.preventDamage = 0;
+    // leaderZone doesn't track "damage marked", just counters.
+  }
+  // TODO: attachments, end-phase triggers, etc.
+}
+
+function startMainPhase(pi){
+  const p = state.players[pi];
+  // apply logistics: from units/tech with "Logistics N"
+  let temp = 0;
+  for(const u of p.units){
+    if(!u.keywords) continue;
+    for(const kw of u.keywords){
+      if(typeof kw==="string" && kw.startsWith(KEY.LOG)){
+        const n = parseInt(kw.split(" ")[1]||"0",10);
+        temp += n;
+      }
+    }
+  }
+  for(const t of p.tech){
+    if(t.name==="Supply Lines") temp += 1;
+  }
+  p.tempSupply = temp; // generic, for this phase only
+  if(temp>0) logLine("good",`${p.name} gains ${temp} temporary Supply (Logistics) for this Main Phase.`);
+}
+
+function endMainPhase(pi){
+  const p = state.players[pi];
+  p.tempSupply = 0;
+}
+
+function canPlayResource(pi){
+  const p = state.players[pi];
+  const allowed = 1 + (state.extraResourcePlays||0);
+  return state.resourcePlayedThisMain < allowed;
+}
+
+function countResourcePlaysUsed(){
+  // we track boolean + extra not precisely; simple: boolean only
+  return state.resourcePlayedThisMain ? 1 : 0;
+}
+
+function setWindow(w){
+  state.window = w;
+  document.getElementById("windowLbl").textContent = w;
+  updateControls();
+}
+
+function currentPhase(){
+  return PHASES[state.phaseIndex];
+}
+
+function updateControls(){
+  const btnNext = document.getElementById("btnNext");
+  const btnPass = document.getElementById("btnPassWindow");
+  const ph = currentPhase();
+  btnNext.disabled = false;
+
+  // Next step is controlled; but if window open, require pass to proceed
+  if(ph==="WINDOW_A" || ph==="WINDOW_B" || ph==="WINDOW_C"){
+    btnNext.disabled = true;
+    btnPass.disabled = false;
+  } else {
+    btnPass.disabled = true;
+  }
+}
+
+function advance(){
+  if(!state) return;
+  snapshot();
+
+  const ph = currentPhase();
+  const ap = state.active;
+  const dp = 1-ap;
+
+  // AI auto-actions at certain points
+  // (AI always acts when it's active and at specific steps)
+  const isAIActive = (state.active===1);
+
+  if(ph==="READY"){
+    setWindow(WINDOW.NONE);
+    readyAll(state.active);
+    logLine("sys",`${state.players[state.active].name} — Ready Phase.`);
+    state.phaseIndex++;
+    render(); updateControls(); return;
+  }
+
+  if(ph==="DRAW"){
+    setWindow(WINDOW.NONE);
+    logLine("sys",`${state.players[state.active].name} — Draw Phase.`);
+    if(!(state.turn===1 && state.active===state.firstPlayer)){
+      drawCard(state.active);
+    } else {
+      logLine("sys",`${state.players[state.active].name} skips draw on turn 1 (first player).`);
+    }
+    state.phaseIndex++;
+    render(); updateControls(); return;
+  }
+
+  if(ph==="MAIN1"){
+    setWindow(WINDOW.NONE);
+    state.resourcePlayedThisMain = false;
+    state.extraResourcePlays = 0;
+    startMainPhase(state.active);
+    logLine("sys",`${state.players[state.active].name} — Main Phase (pre-combat).`);
+
+    if(isAIActive) aiMainPhase();
+    // stay in main until player clicks Next Step
+    state.phaseIndex++;
+    render(); updateControls(); return;
+  }
+
+  if(ph==="COMBAT_ATTACK"){
+    setWindow(WINDOW.NONE);
+    state.combat.attackers = [];
+    state.combat.blocks = [];
+    logLine("sys",`${state.players[state.active].name} — Combat: Declare Attackers.`);
+    if(isAIActive) aiDeclareAttackers();
+    state.phaseIndex++;
+    render(); updateControls(); return;
+  }
+
+  if(ph==="WINDOW_A"){
+    setWindow(WINDOW.A);
+    logLine("sys",`Window A opens (after attackers). Defender acts first.`);
+    // For simplicity: AI will act if it is the defender and has a good QRO.
+    aiMaybeRespondWindowA();
+    // wait for pass button
+    render(); updateControls(); return;
+  }
+
+  if(ph==="COMBAT_BLOCK"){
+    setWindow(WINDOW.NONE);
+    logLine("sys",`${state.players[dp].name} — Combat: Declare Blockers.`);
+    if(state.active===0){ // human attacking -> AI blocks
+      aiDeclareBlockers();
+    } else {
+      // AI attacking -> human blocks by clicking units
+      // We'll auto-pass blockers for human unless they click (lightweight).
+      // For quick sim, human can click defender units to assign blocks when prompted in modal.
+      promptHumanBlockIfNeeded();
+    }
+    state.phaseIndex++;
+    render(); updateControls(); return;
+  }
+
+  if(ph==="WINDOW_B"){
+    setWindow(WINDOW.B);
+    logLine("sys",`Window B opens (after blockers). Attacker acts first.`);
+    aiMaybeRespondWindowB();
+    render(); updateControls(); return;
+  }
+
+  if(ph==="COMBAT_DAMAGE"){
+    setWindow(WINDOW.NONE);
+    resolveCombatDamage();
+    state.phaseIndex++;
+    render(); updateControls(); return;
+  }
+
+  if(ph==="MAIN2"){
+    setWindow(WINDOW.NONE);
+    logLine("sys",`${state.players[state.active].name} — Main Phase (post-combat).`);
+    startMainPhase(state.active);
+    if(isAIActive) aiMainPhase(true);
+    endMainPhase(state.active);
+    state.phaseIndex++;
+    render(); updateControls(); return;
+  }
+
+  if(ph==="END"){
+    setWindow(WINDOW.NONE);
+    logLine("sys",`${state.players[state.active].name} — End Phase.`);
+    // End phase cleanup: remove marked damage already handled in readyAll; but we keep here if needed
+    cleanupDeaths();
+    endMainPhase(state.active);
+
+    // switch active player
+    state.phaseIndex = 0;
+    state.active = 1-state.active;
+    if(state.active===state.firstPlayer) state.turn++;
+    render(); updateControls(); return;
+  }
+}
+
+function promptHumanBlockIfNeeded(){
+  // If AI attacked, let human assign blocks via a modal
+  const attackers = state.combat.attackers;
+  if(attackers.length===0) return;
+
+  const defender = state.players[0];
+  const blockers = defender.units.filter(u=>true); // exhausted can block; suppressed cannot
+  const legalBlockers = blockers.filter(u=>!u.temp.suppressed && !u.temp.noBlockNext);
+
+  if(legalBlockers.length===0) return;
+
+  showModal("Assign Blockers",
+    "Select an attacker, then select one of your units to block it. Repeat as desired, then close.",
+    (choicesEl)=>{
+      const atkMap = attackers.map(a=>{
+        const unit = findUnitById(state.players[1].units, a.unitId) || findUnitById(state.players[1].units, a.unitId, true);
+        return {a, label: unit ? unit.name : a.unitId};
+      });
+
+      let selectedAttackerId = null;
+
+      for(const item of atkMap){
+        const b = document.createElement("button");
+        b.className = "btn accent";
+        b.textContent = "Attacker: " + item.label + " → " + item.a.target;
+        b.onclick = ()=>{
+          selectedAttackerId = item.a.unitId;
+          logLine("sys",`Selected attacker to block: ${item.label}`);
+        };
+        choicesEl.appendChild(b);
+      }
+
+      for(const bl of legalBlockers){
+        const b = document.createElement("button");
+        b.className = "btn good";
+        b.textContent = `Block with ${bl.name} (${bl.atk}/${bl.getDef?.() ?? bl.def})`;
+        b.onclick = ()=>{
+          if(!selectedAttackerId){
+            logLine("warn","Pick an attacker first.");
+            return;
+          }
+          // one blocker per attacker in this prototype
+          state.combat.blocks = state.combat.blocks.filter(x=>x.attackerId!==selectedAttackerId);
+          state.combat.blocks.push({attackerId:selectedAttackerId, blockerId:bl.id});
+          logLine("good",`You block attacker with ${bl.name}.`);
+          render();
+        };
+        choicesEl.appendChild(b);
+      }
+    }
+  );
+}
+
+function resolveCombatDamage(){
+  const ap = state.active;
+  const dp = 1-ap;
+  const attackerP = state.players[ap];
+  const defenderP = state.players[dp];
+
+  logLine("sys","Damage Step (simultaneous).");
+
+  // Barrage pre-damage
+  for(const a of state.combat.attackers){
+    const attacker = findUnitById(attackerP.units, a.unitId);
+    if(!attacker) continue;
+    const blockedBy = state.combat.blocks.find(b=>b.attackerId===a.unitId);
+    if(blockedBy && hasKeyword(attacker, KEY.BARRAGE)){
+      const blocker = findUnitById(defenderP.units, blockedBy.blockerId);
+      if(blocker){
+        const bonus = getBarrageBonus(attackerP);
+        dealDamageToUnit(attackerP, defenderP, blocker, 1+bonus, attacker, {isBarrage:true});
+      }
+    }
+  }
+
+  // Main damage
+  for(const a of state.combat.attackers){
+    const attacker = findUnitById(attackerP.units, a.unitId);
+    if(!attacker) continue;
+
+    const blockedBy = state.combat.blocks.find(b=>b.attackerId===a.unitId);
+    if(blockedBy){
+      const blocker = findUnitById(defenderP.units, blockedBy.blockerId);
+      if(!blocker) continue;
+
+      // deal simultaneously
+      const atkDmg = attacker.atk;
+      const blkDmg = blocker.atk;
+
+      // attacker to blocker
+      const dealtToBlocker = dealDamageToUnit(attackerP, defenderP, blocker, atkDmg, attacker);
+      // blocker to attacker
+      dealDamageToUnit(defenderP, attackerP, attacker, blkDmg, blocker);
+
+      // Burn (trample to morale)
+      if(hasKeyword(attacker, KEY.BURN)){
+        const lethal = Math.max(0, blocker.getDef?.() ?? blocker.def);
+        const already = blocker.damageBeforeLastHit || 0; // not perfect; track from return value
+        const effectiveRemaining = Math.max(0, lethal - (blocker.damage - dealtToBlocker)); // approximate
+        const excess = Math.max(0, atkDmg - effectiveRemaining);
+        if(excess>0){
+          dealMorale(defenderP, excess, {source:attacker, burn:true});
+          logLine("bad",`${attacker.name} (Burn) spills ${excess} damage to ${defenderP.name}'s Morale.`);
+        }
+      }
+    } else {
+      // unblocked
+      if(a.target==="Morale"){
+        dealMorale(defenderP, attacker.atk, {source:attacker});
+        logLine("bad",`${attacker.name} hits ${defenderP.name}'s Morale for ${attacker.atk}.`);
+      } else if(a.target==="Leader"){
+        if(defenderP.leaderZone){
+          dealLeaderCounters(defenderP, attacker.atk, attacker);
+          logLine("warn",`${attacker.name} hits ${defenderP.name}'s Leadership card for ${attacker.atk} (counters).`);
+        } else {
+          // if no leader, default to morale
+          dealMorale(defenderP, attacker.atk, {source:attacker});
+          logLine("bad",`${attacker.name} hits Morale for ${attacker.atk} (no Leadership card present).`);
+        }
+      }
+      // on-hit morale triggers
+      if(a.target==="Morale" && attacker.onHitMorale==="Loot1"){
+        loot(attackerP, 1, 1);
+        logLine("good",`${attackerP.name} loots 1 (hit Morale).`);
+      }
+    }
+  }
+
+  cleanupDeaths();
+  checkWin();
+}
+
+function checkWin(){
+  if(state.players[0].morale<=0 || state.players[1].morale<=0){
+    const winner = state.players[0].morale<=0 ? state.players[1].name : state.players[0].name;
+    logLine("good",`GAME OVER — ${winner} wins!`);
+    document.getElementById("btnNext").disabled = true;
+    document.getElementById("btnPassWindow").disabled = true;
+  }
+}
+
+function cleanupDeaths(){
+  // units destroyed if damage >= def
+  for(let pi=0;pi<2;pi++){
+    const p = state.players[pi];
+    const opp = state.players[1-pi];
+
+    // Unit deaths
+    const survivors = [];
+    for(const u of p.units){
+      const def = getUnitDef(u, p);
+      if(u.damage >= def){
+        // triggers: morale on kill etc. are not fully implemented
+        p.discard.push(u);
+        logLine("bad",`${p.name}'s ${u.name} is destroyed.`);
+        // Mortuary Detail / Field Marshal style triggers (partial)
+        handleOnUnitDies(pi, u);
+        handleOnEnemyUnitDies(1-pi, u); // enemy perspective
+      } else {
+        survivors.push(u);
+      }
+    }
+    p.units = survivors;
+
+    // Leadership zone death
+    if(p.leaderZone && p.leaderZone.counters<=0){
+      logLine("bad",`${p.name}'s Leadership card (${p.leaderZone.name}) is destroyed (no automatic Morale loss).`);
+      p.discard.push(p.leaderZone);
+      p.leaderZone = null;
+    }
+  }
+}
+
+function handleOnUnitDies(controllerIndex, unit){
+  const p = state.players[controllerIndex];
+  // Mortuary Detail: gain morale when any unit destroyed (max 1/turn)
+  for(const u of p.units){
+    if(u.name==="Mortuary Detail"){
+      const key = "MortuaryDetailGain";
+      if(!p.max1Flags[key]){
+        p.max1Flags[key]=true;
+        p.morale += 1;
+        logLine("good",`${p.name} gains 1 Morale (Mortuary Detail).`);
+      }
+    }
+  }
+  // Field Marshal on own unit destroyed: enemy loses morale (max1/turn)
+  for(const u of p.units){
+    if(u.name==="Field Marshal of Attrition"){
+      const key="FieldMarshalOwnDies";
+      if(!p.max1Flags[key]){
+        p.max1Flags[key]=true;
+        state.players[1-controllerIndex].morale -= 1;
+        logLine("bad",`${state.players[1-controllerIndex].name} loses 1 Morale (Field Marshal of Attrition).`);
+      }
+    }
+  }
+}
+function handleOnEnemyUnitDies(controllerIndex, deadUnit){
+  const p = state.players[controllerIndex];
+  // Occupation Regime: when enemy unit destroyed, that player loses morale (max1/turn)
+  for(const t of p.tech){
+    if(t.name==="Occupation Regime"){
+      const key="OccupationRegime";
+      if(!p.max1Flags[key]){
+        p.max1Flags[key]=true;
+        state.players[1-controllerIndex].morale -= 1;
+        logLine("bad",`${state.players[1-controllerIndex].name} loses 1 Morale (Occupation Regime).`);
+      }
+    }
+  }
+}
+
+function dealMorale(player, amount, meta={}){
+  // Prevent first morale damage each turn (Air Command Chief leader effect - partial)
+  const prevent = Math.min(amount, player.preventFirstMoraleDamageEachTurn||0);
+  if(prevent>0){
+    amount -= prevent;
+    player.preventFirstMoraleDamageEachTurn -= prevent;
+    logLine("good",`${player.name} prevents ${prevent} Morale damage (Leadership effect).`);
+  }
+  player.morale -= amount;
+}
+
+function dealLeaderCounters(defenderP, amount, source){
+  if(!defenderP.leaderZone) return;
+  defenderP.leaderZone.counters -= amount;
+}
+
+function dealDamageToUnit(sourceP, targetP, unit, amount, sourceUnit=null, meta={}){
+  const reduced = applyArmor(unit, amount, sourceP, targetP);
+  unit.damage += reduced;
+  return reduced;
+}
+
+function applyArmor(unit, amount){
+  let armor = 0;
+  if(unit.keywords){
+    for(const kw of unit.keywords){
+      if(typeof kw==="string" && kw.startsWith(KEY.ARMOR)){
+        armor += parseInt(kw.split(" ")[1]||"0",10);
+      }
+    }
+  }
+  // TODO: temp armor from battle plan, toolkit block armor etc.
+  return Math.max(0, amount - armor);
+}
+
+function getUnitDef(u, p){
+  let def = u.def;
+  if(u.blockBonus && u.temp.blocking) def += u.blockBonus.def;
+  // team block buff from Field Chaplain
+  for(const ally of p.units){
+    if(ally.name==="Field Chaplain" && u.temp.blocking) def += 1;
+  }
+  return def;
+}
+
+function hasKeyword(card, key){
+  if(!card.keywords) return false;
+  return card.keywords.some(k=>{
+    if(typeof k==="string") return k===key || k.startsWith(key+" ");
+    return k===key;
+  });
+}
+
+function getBarrageBonus(p){
+  // Artillery Doctrine adds +1 to barrage
+  const has = p.tech.some(t=>t.name==="Artillery Doctrine");
+  return has ? 1 : 0;
+}
+
+function loot(p, drawN, discardN){
+  for(let i=0;i<drawN;i++) drawCard(state.players.indexOf(p));
+  for(let i=0;i<discardN;i++){
+    if(p.hand.length===0) break;
+    p.discard.push(p.hand.pop()); // discard random? (simple: last)
+  }
+}
+
+function canPay(pi, card, mode="normal"){
+  const p = state.players[pi];
+  const cost = parseCost(card.cost || "0");
+  let addGeneric = 0;
+  if(mode==="command") addGeneric += 2;
+  const req = {generic: cost.generic + addGeneric, pips: deepClone(cost.pips)};
+  // include tempSupply
+  const temp = p.tempSupply || 0;
+  // Count available resources
+  const available = p.resources.filter(r=>!
